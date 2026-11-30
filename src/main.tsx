@@ -16,7 +16,7 @@ if (inNativeShell() || inTelegram()) {
   document.querySelector('meta[name="viewport"]')?.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover')
   for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, e => e.preventDefault(), { passive: false })
   // Nor does an app let a long press select its words or offer to copy or save its pictures (index.css).
-  document.documentElement.classList.add('pg-app')
+  document.documentElement.classList.add('pg-native')
   document.addEventListener('contextmenu', e => {
     if (!(e.target as Element | null)?.closest?.('input, textarea, [contenteditable="true"]')) e.preventDefault()
   })
