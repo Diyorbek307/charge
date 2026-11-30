@@ -391,6 +391,8 @@ export interface Rewards {
   /** Bonus money for charging only; it burns after `bonusDays`. */
   bonus: { balance: number; nextExpiry: string | null; nextExpiryAmount: number };
   bonusDays: number;
+  /** Set while the bonus and Voli's promotions wait for the driver's top-ups to reach `need` sum. */
+  locked?: { need: number; paid: number } | null;
   /** After a paid top-up: a bonus per kWh on the first charges. */
   topup?: { perKwh: number; left: number; charges: number; toppedUp: boolean } | null;
   achievements: Achievement[];

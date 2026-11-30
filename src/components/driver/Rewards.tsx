@@ -36,7 +36,9 @@ export default function RewardsScreen({ onBack, onAddCar, onPassport }: { onBack
           <p className="text-xs font-semibold opacity-70">БОНУС VOLI</p>
           <p key={r?.bonus.balance} className="text-3xl font-black tabular-nums mt-1 pg-pop">{sum(r?.bonus.balance ?? 0)}</p>
           <p className="text-xs mt-1 opacity-80 max-w-[70%]">
-            {r?.bonus.nextExpiry && r.bonus.balance > 0
+            {r?.locked
+              ? `Бонус откроется после пополнения кошелька на ${sum(r.locked.need)}: пополнено ${sum(r.locked.paid)}. Пока он копится.`
+              : r?.bonus.nextExpiry && r.bonus.balance > 0
               ? `Тратится на зарядку раньше кошелька. ${sum(r.bonus.nextExpiryAmount)} сгорят ${date(r.bonus.nextExpiry)}`
               : 'Выполняйте задания ниже — бонус приходит сразу и тратится на зарядку'}
           </p>

@@ -148,6 +148,20 @@ export function setPrizeStatus(id, status, actor) {
 }
 
 const hasTopUp = userId => (db.data.payments ?? []).some(o => o.userId === userId && o.status === 'paid');
+/** Real money the driver has put into their own wallet (paid top-ups, not a company's or a family's). */
+export const toppedUpTotal = userId => (db.data.payments ?? []).filter(o => o.userId === userId && o.walletId === userId && o.status === 'paid').reduce((n, o) => n + (Number(o.amount) || 0), 0);
+/**
+ * Voli's bonus and Voli-paid promotions open once the driver has topped up
+ * this much in total (Admin → «Управление платформой»), so a new account cannot
+ * charge on gifts alone. Until then the bonus still builds up. Null — open.
+ */
+export function bonusLock(userId) {
+  const need = setting('rewards.unlockTopup');
+  if (!(need > 0)) return null;
+  const paid = toppedUpTotal(userId);
+  return paid >= need ? null : { need, paid };
+}
+export const bonusOpen = userId => !bonusLock(userId);
 const topupUsed = userId => (store()[userId]?.grants ?? []).filter(g => g.kind.startsWith('topup-')).length;
 
 /**
@@ -169,6 +183,7 @@ export function rewardsFor(account) {
   return {
     bonus: bonusFor(account.id),
     bonusDays: BONUS_DAYS(),
+    locked: bonusLock(account.id),
     prizes: feature('rewards') || prizesStore().some(p => p.userId === account.id) ? prizesFor(account) : null,
     topup: feature('rewards') && setting('rewards.topupPerKwh') > 0 ? { perKwh: setting('rewards.topupPerKwh'), left: Math.max(0, setting('rewards.topupCharges') - topupUsed(account.id)), charges: setting('rewards.topupCharges'), toppedUp: hasTopUp(account.id) } : null,
     // A milestone switched off is hidden unless the driver already got it.

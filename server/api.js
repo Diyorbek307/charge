@@ -33,7 +33,7 @@ import {
   directOperatorOf, netBalance, chargeNetwork, refundNetwork, networkWalletsFor, publicPayout, setPayout, directReport,
 } from './direct.js';
 import { promoFor, publicPromos, createPromo, createCampaign, stopPromo, promosOf } from './promos.js';
-import { syncRewards, rewardsFor, bonusFor, spendBonus, rewardsOverview, grantManual, topupBonus, prizesOverview, setPrizeStatus, claimPrize, newlyAffordable } from './rewards.js';
+import { syncRewards, rewardsFor, bonusFor, bonusOpen, spendBonus, rewardsOverview, grantManual, topupBonus, prizesOverview, setPrizeStatus, claimPrize, newlyAffordable } from './rewards.js';
 import { batteryHealthFor } from './battery.js';
 import { setting, feature, updateSettings, settingsView, publicSettings } from './settings.js';
 import { topupReady } from './payments.js';
@@ -1723,7 +1723,7 @@ export function beginSession(account, stationId, connectorId, opts = {}) {
   const walletId = corporate ? orgId : familyOwner ?? account.id;
   const wallet = db.data.wallets[walletId];
   // The driver's own bonus pays for charging too, so it counts towards the minimum.
-  const bonus = walletId === account.id ? bonusFor(account.id).balance : 0;
+  const bonus = walletId === account.id && bonusOpen(account.id) ? bonusFor(account.id).balance : 0;
   if (!onCredit && !directOp && wallet && wallet.balance + bonus < minimum) {
     return {
       status: 402,
@@ -1737,7 +1737,7 @@ export function beginSession(account, stationId, connectorId, opts = {}) {
   const band = partnerNet ? { multiplier: 1 } : tariffBand(tashkentHour());
   // A network's own promo, paid by the network: the driver pays less, it earns less.
   // A campaign Voli pays for leaves the network its full price.
-  const promo = partnerNet ? null : promoFor(station, account);
+  const promo = partnerNet ? null : promoFor(station, account, Date.now(), { voli: bonusOpen(account.id) });
   const session = {
     id: db.nextId('session', 'S-'),
     userId: account.id,
@@ -1951,7 +1951,7 @@ export function completeSession(session, actor, { energyKwh = null, simulated = 
   else if (session.direct) chargeNetwork(session);
   else if (wallet) {
     // Voli's bonus pays first; the network is paid its full price either way.
-    const fromBonus = walletId === session.userId ? spendBonus(session.userId, cost, session.id) : 0;
+    const fromBonus = walletId === session.userId && bonusOpen(session.userId) ? spendBonus(session.userId, cost, session.id) : 0;
     if (fromBonus) {
       session.bonusUsed = fromBonus;
       transaction.bonus = fromBonus;

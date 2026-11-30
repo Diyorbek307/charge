@@ -4944,5 +4944,10 @@
   "Создайте аккаунт": "Akkaunt yarating",
   "Введите номер или почту — пришлём код, и аккаунт готов": "Raqam yoki pochtani kiriting — kod yuboramiz va akkaunt tayyor",
   "Номер +998… — код придёт на телефон, почта — письмом.": "+998… raqamga kod telefonga, pochtaga — xat bilan keladi.",
-  "Нет аккаунта?": "Akkauntingiz yo‘qmi?"
+  "Нет аккаунта?": "Akkauntingiz yo‘qmi?",
+  "Бонус откроется после пополнения кошелька на {0}: пополнено {1}. Пока он копится.": "Bonus hamyon {0} ga to‘ldirilgandan keyin ochiladi: to‘ldirilgan {1}. Hozircha u yig‘iladi.",
+  "Откроется после пополнения на {0} сум": "{0} so‘m to‘ldirilgandan keyin ochiladi",
+  "Баланс {0} сум · бонус откроется после пополнения на {1} сум": "Balans {0} so‘m · bonus {1} so‘m to‘ldirilgandan keyin ochiladi",
+  "Бонусы и акции Voli — после пополнения на": "Voli bonuslari va aksiyalari — to‘ldirishdan keyin",
+  "Пока водитель не пополнил свой кошелёк на эту сумму (всего), бонусы не тратятся на зарядку и скидки за счёт Voli не действуют. Бонусы при этом копятся. 0 — без условия": "Haydovchi o‘z hamyonini jami shu summaga to‘ldirmaguncha bonuslar quvvatlashga sarflanmaydi va Voli hisobidan chegirmalar amal qilmaydi. Bonuslar esa yig‘ilib boradi. 0 — shartsiz"
 }

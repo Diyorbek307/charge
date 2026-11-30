@@ -53,10 +53,12 @@ export const publicPromos = (at = Date.now()) =>
  * "First charge" counts only completed charges at the same network, or in
  * Voli at all for a campaign of Voli's own.
  */
-export function promoFor(station, account, at = Date.now()) {
+export function promoFor(station, account, at = Date.now(), { voli = true } = {}) {
   const hour = tashkentHour(at);
   const fits = promos().filter(p => {
     if (!live(p, at) || !covers(p, station) || !inHours(p, hour)) return false;
+    // Voli's own money: only for a driver who has topped up enough (server/rewards.js bonusLock).
+    if (p.funder === 'voli' && !voli) return false;
     if (!p.firstOnly) return true;
     return !db.data.sessions.some(s => s.userId === account?.id && (!p.operatorId || s.operatorId === station.operatorId) && s.status === 'completed');
   });

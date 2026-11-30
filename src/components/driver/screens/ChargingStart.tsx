@@ -57,7 +57,9 @@ export function ChargingStartScreen({ station, preferConnector, onBack, onConfir
   const { state, sessions: portalSessions } = useSync();
   const me = portalSessions.driver;
   const balance = (me && state?.wallets[me.id]?.balance) ?? 0;
-  const bonus = state?.rewards?.bonus.balance ?? 0;
+  // A bonus still waiting for the driver's top-ups does not pay for this charge (server/rewards.js bonusLock).
+  const bonusLocked = state?.rewards?.locked ?? null;
+  const bonus = bonusLocked ? 0 : state?.rewards?.bonus.balance ?? 0;
   const employer = state?.employer ?? null;
   const familyWallets = (state?.family?.payers ?? []).filter(p => p.status === 'active');
   const credit = state?.credit?.enrolled ? state.credit : null;
@@ -321,7 +323,7 @@ export function ChargingStartScreen({ station, preferConnector, onBack, onConfir
               <div className="w-8 h-8 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center"><Wallet size={16} /></div>
               <div className="flex-1">
                 <p className="text-sm font-medium text-slate-800">Мой кошелёк</p>
-                <p className="text-xs text-slate-400">{bonus > 0 ? `Баланс ${balance.toLocaleString('ru-RU')} сум · сначала спишется бонус ${bonus.toLocaleString('ru-RU')} сум` : `Баланс ${balance.toLocaleString('ru-RU')} сум · пополнение через Payme или Click`}</p>
+                <p className="text-xs text-slate-400">{bonus > 0 ? `Баланс ${balance.toLocaleString('ru-RU')} сум · сначала спишется бонус ${bonus.toLocaleString('ru-RU')} сум` : bonusLocked && (state?.rewards?.bonus.balance ?? 0) > 0 ? `Баланс ${balance.toLocaleString('ru-RU')} сум · бонус откроется после пополнения на ${bonusLocked.need.toLocaleString('ru-RU')} сум` : `Баланс ${balance.toLocaleString('ru-RU')} сум · пополнение через Payme или Click`}</p>
               </div>
             </button>
             {employer && (

@@ -133,7 +133,9 @@ export function WalletScreen({ onBack, onRewards }: { onBack: () => void; onRewa
             <span className="flex-1 min-w-0">
               <span className="block text-xs font-semibold opacity-70">БОНУС VOLI</span>
               <span className="block text-lg font-black tabular-nums">{`${state!.rewards!.bonus.balance.toLocaleString('ru-RU')} сум`}</span>
-              {state!.rewards!.bonus.nextExpiry && <span className="block text-[11px] opacity-70">{`Тратится первым · до ${new Date(state!.rewards!.bonus.nextExpiry).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}`}</span>}
+              {state!.rewards!.locked
+                ? <span className="block text-[11px] opacity-70">{`Откроется после пополнения на ${state!.rewards!.locked.need.toLocaleString('ru-RU')} сум`}</span>
+                : state!.rewards!.bonus.nextExpiry && <span className="block text-[11px] opacity-70">{`Тратится первым · до ${new Date(state!.rewards!.bonus.nextExpiry).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}`}</span>}
             </span>
             <ChevronRight size={16} className="opacity-50" />
           </button>

@@ -4944,5 +4944,10 @@
   "Создайте аккаунт": "Create an account",
   "Введите номер или почту — пришлём код, и аккаунт готов": "Enter your number or email — we will send a code, and your account is ready",
   "Номер +998… — код придёт на телефон, почта — письмом.": "A +998… number gets the code by phone, an email by letter.",
-  "Нет аккаунта?": "No account?"
+  "Нет аккаунта?": "No account?",
+  "Бонус откроется после пополнения кошелька на {0}: пополнено {1}. Пока он копится.": "The bonus opens once you top up your wallet by {0}: topped up {1}. Until then it keeps growing.",
+  "Откроется после пополнения на {0} сум": "Opens after topping up {0} sum",
+  "Баланс {0} сум · бонус откроется после пополнения на {1} сум": "Balance {0} sum · the bonus opens after topping up {1} sum",
+  "Бонусы и акции Voli — после пополнения на": "Voli bonuses and promotions — after topping up",
+  "Пока водитель не пополнил свой кошелёк на эту сумму (всего), бонусы не тратятся на зарядку и скидки за счёт Voli не действуют. Бонусы при этом копятся. 0 — без условия": "Until the driver has topped up their own wallet by this amount in total, bonuses do not pay for charging and Voli-funded discounts do not apply. Bonuses still build up. 0 — no condition"
 }

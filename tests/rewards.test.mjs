@@ -163,6 +163,60 @@ describe('Voli rewards', () => {
     assert.equal(after.left, 4, 'one of the five is used');
   });
 
+  test('a new driver cannot spend the bonus until the wallet is topped up by 50 000 sum', async () => {
+    const admin = await login('admin', 'admin@voli.uz', 'Admin2026');
+    const phone = '+998935554078';
+    const code = (await call('/auth/sms/request', { method: 'POST', body: { phone, purpose: 'register' } })).data.demoCode;
+    const reg = await call('/auth/register', { method: 'POST', body: { phone, code, name: 'Bobur Aliev', password: 'Unlock2026x', consent: { version: 1 } } });
+    assert.equal(reg.status, 201);
+    const token = reg.data.token;
+    const gift = await call('/admin/bonus', { method: 'POST', token: admin, body: { phone, amount: 30000, reason: 'Проверка' } });
+    assert.equal(gift.status, 200, JSON.stringify(gift.data));
+    const charge = async () => {
+      const state = (await call('/state', { token })).data;
+      const st = state.stations.find(s => !s.ocpi && s.connectors.some(c => c.status === 'available'));
+      const c = st.connectors.find(x => x.status === 'available');
+      const start = await call('/sessions/start', { method: 'POST', token, body: { stationId: st.id, connectorId: c.id } });
+      return start;
+    };
+    const topUp = async amount => {
+      const order = (await call('/payments/topup', { method: 'POST', token, body: { provider: 'payme', amount } })).data.order;
+      await call(`/payments/order/${order.id}/sandbox-confirm`, { method: 'POST', token });
+    };
+
+    // Locked: the bonus is shown, but it does not count, so with an empty wallet the charge is refused.
+    let r = (await call('/rewards', { token })).data;
+    assert.equal(r.bonus.balance, 30000);
+    assert.deepEqual(r.locked, { need: 50000, paid: 0 });
+    assert.equal((await charge()).status, 402);
+
+    // 20 000 is not enough yet; a charge from the wallet leaves the bonus untouched.
+    await topUp(20000);
+    assert.deepEqual((await call('/rewards', { token })).data.locked, { need: 50000, paid: 20000 });
+    let start = await charge();
+    assert.equal(start.status, 200, JSON.stringify(start.data));
+    await call(`/sessions/${start.data.session.id}/stop`, { method: 'POST', token });
+    let txn = (await call('/state', { token })).data.transactions.find(t => t.sessionId === start.data.session.id);
+    assert.equal(txn.bonus ?? 0, 0, 'the locked bonus paid nothing');
+
+    // 50 000 in total opens it: the next charge is paid from the bonus first.
+    await topUp(30000);
+    r = (await call('/rewards', { token })).data;
+    assert.equal(r.locked, null);
+    start = await charge();
+    assert.equal(start.status, 200, JSON.stringify(start.data));
+    await call(`/sessions/${start.data.session.id}/stop`, { method: 'POST', token });
+    txn = (await call('/state', { token })).data.transactions.find(t => t.sessionId === start.data.session.id);
+    assert.ok((txn.bonus ?? 0) > 0, 'the bonus pays once open');
+
+    // The admin can switch the condition off (0) or change the amount.
+    const set = await call('/admin/settings', { method: 'PUT', token: admin, body: { changes: { 'rewards.unlockTopup': 100000 } } });
+    assert.equal(set.status, 200, JSON.stringify(set.data));
+    assert.deepEqual((await call('/rewards', { token })).data.locked, { need: 100000, paid: 50000 });
+    await call('/admin/settings', { method: 'PUT', token: admin, body: { changes: { 'rewards.unlockTopup': 0 } } });
+    assert.equal((await call('/rewards', { token })).data.locked, null);
+  });
+
   test('no gift for the car or the passport while their amount is 0, and taxis stop at -5%', async () => {
     const source = readFileSync('server/settings.js', 'utf8');
     assert.match(source, /n\('CAR_BONUS_UZS', 0\)/);

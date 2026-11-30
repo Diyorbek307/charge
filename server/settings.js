@@ -42,6 +42,7 @@ export const SCHEMA = [
   { key: 'rewards.passportBonus', group: 'rewards', label: 'Бонус за паспорт водителя', hint: 'Один паспорт — один бонус, на любом числе аккаунтов', type: 'money', def: n('PASSPORT_BONUS_UZS', 0), min: 0, max: 1_000_000, unit: 'сум' },
   { key: 'rewards.topupPerKwh', group: 'rewards', label: 'Бонус после пополнения', hint: 'Сколько сум бонусом с каждого кВт·ч; только водителям, которые пополнили кошелёк. 0 — выключено', type: 'money', def: 50, min: 0, max: 5000, unit: 'сум/кВт·ч' },
   { key: 'rewards.topupCharges', group: 'rewards', label: 'Бонус после пополнения — на сколько зарядок', type: 'int', def: 5, min: 0, max: 1000, unit: 'зарядок' },
+  { key: 'rewards.unlockTopup', group: 'rewards', label: 'Бонусы и акции Voli — после пополнения на', hint: 'Пока водитель не пополнил свой кошелёк на эту сумму (всего), бонусы не тратятся на зарядку и скидки за счёт Voli не действуют. Бонусы при этом копятся. 0 — без условия', type: 'money', def: 50_000, min: 0, max: 10_000_000, unit: 'сум' },
   { key: 'rewards.bonusDays', group: 'rewards', label: 'Срок жизни бонуса', type: 'int', def: n('BONUS_DAYS', 60), min: 1, max: 365, unit: 'дней' },
   { key: 'rewards.monthBudget', group: 'rewards', label: 'Бюджет наград в месяц', hint: 'Сверх него награды в этом месяце не начисляются', type: 'money', def: n('REWARDS_MONTH_BUDGET_UZS', 50_000_000), min: 0, max: 10_000_000_000, unit: 'сум' },
   ...[
