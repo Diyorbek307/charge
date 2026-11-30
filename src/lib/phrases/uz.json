@@ -4940,5 +4940,9 @@
 "{0} гибридных": "{0} ta gibrid",
 "Станция сети {0}. Зарядка, цена и оплата — в приложении {1}.": "{0} tarmog‘i stansiyasi. Quvvatlash, narx va to‘lov — {1} ilovasida.",
 "Открыть в {0}": "{0} ilovasida ochish",
-"Данные о станциях — открытый список {0}.": "Stansiyalar ma’lumoti — {0} ochiq ro‘yxati."
+"Данные о станциях — открытый список {0}.": "Stansiyalar ma’lumoti — {0} ochiq ro‘yxati.",
+  "Создайте аккаунт": "Akkaunt yarating",
+  "Введите номер или почту — пришлём код, и аккаунт готов": "Raqam yoki pochtani kiriting — kod yuboramiz va akkaunt tayyor",
+  "Номер +998… — код придёт на телефон, почта — письмом.": "+998… raqamga kod telefonga, pochtaga — xat bilan keladi.",
+  "Нет аккаунта?": "Akkauntingiz yo‘qmi?"
 }

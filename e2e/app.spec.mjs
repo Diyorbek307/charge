@@ -116,7 +116,7 @@ test('a new driver opens on the welcome, signs up with a code, accepts the agree
   await expect(page.getByRole('radio', { name: 'Русский' })).toHaveAttribute('aria-checked', 'true');
   await page.getByRole('button', { name: 'Начать' }).click();
   await page.locator('#driver-signin-to').fill('+998 93 555 44 33');
-  await page.getByRole('button', { name: 'Получить код' }).click();
+  await page.getByRole('button', { name: 'Зарегистрироваться', exact: true }).click();
 
   // Demo mode shows the code instead of sending an SMS.
   const notice = page.getByText(/Ваш код —/);

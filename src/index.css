@@ -124,6 +124,12 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highl
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select { font-size: max(16px, 1em) !important; }
 }
 
+/* In the store app and in Telegram (html.pg-app, src/main.tsx): a long press selects nothing and offers
+   no copy or «save image»; fields stay editable, and codes worth copying have their own button. */
+.pg-app body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pg-app img, .pg-app svg { -webkit-user-drag: none; user-drag: none; -webkit-touch-callout: none; }
+.pg-app input, .pg-app textarea, .pg-app [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+
 /* Scrollbars — thin, hidden on nav */
 * {
   scrollbar-width: thin;

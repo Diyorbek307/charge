@@ -70,8 +70,11 @@ export default function DriverAuth() {
   // The welcome's words leave first, then the sign-in takes the photo over; coming back, the photo opens up again.
   const [leaving, setLeaving] = useState(false);
   const [returning, setReturning] = useState(false);
-  const goSignIn = () => {
+  // «Начать» on the welcome opens the sign-up, «Войти» the sign-in; a code does both, the words differ.
+  const [signup, setSignup] = useState(false);
+  const goSignIn = (asNew = false) => {
     if (leaving) return;
+    setSignup(asNew);
     setLeaving(true);
     setTimeout(() => {
       setLeaving(false);
@@ -255,7 +258,7 @@ export default function DriverAuth() {
   if (step === 'welcome') {
     return (
       <div className="relative h-full min-h-full w-full">
-        <Welcome slide={slide} onSlide={setSlide} onStart={goSignIn} onSignIn={goSignIn} logoHidden={splash} leaving={leaving} returning={returning} />
+        <Welcome slide={slide} onSlide={setSlide} onStart={() => goSignIn(true)} onSignIn={() => goSignIn(false)} logoHidden={splash} leaving={leaving} returning={returning} />
         {splash && <Splash onDone={() => setSplash(false)} />}
       </div>
     );
@@ -272,7 +275,7 @@ export default function DriverAuth() {
   const toProblem = touched && !validTarget(to) ? 'Введите номер +998 XX XXX XX XX или почту' : null;
   const passwordProblem = touched && step === 'password' && !password ? 'Введите пароль' : null;
   const head: Record<Exclude<Step, 'welcome'>, [string, string]> = {
-    start: ['С возвращением', 'Войдите или создайте аккаунт — заряжайтесь во всех сетях'],
+    start: signup ? ['Создайте аккаунт', 'Введите номер или почту — пришлём код, и аккаунт готов'] : ['С возвращением', 'Войдите или создайте аккаунт — заряжайтесь во всех сетях'],
     password: ['С возвращением', 'Войдите или создайте аккаунт — заряжайтесь во всех сетях'],
     code: ['Введите код', sentTo ? `${sentTo.channel === 'email' ? 'Отправили письмо на' : sentTo.via === 'telegram' ? 'Отправили код в Telegram на' : 'Отправили SMS на'} ${sentTo.to}` : ''],
     name: ['Как вас зовут?', 'Последний шаг — и аккаунт готов'],
@@ -312,7 +315,7 @@ export default function DriverAuth() {
       {/* The glass card with the form */}
       <div className="relative mx-4 mt-6 mb-6 rounded-[28px] p-5 bg-white/[0.06] border border-white/10 backdrop-blur-xl pg-card-up" style={{ boxShadow: '0 24px 60px rgba(0,0,0,.55)', animationDelay: '.48s' }}>
         <span className="absolute inset-x-8 top-0 h-px" style={{ background: 'linear-gradient(90deg, rgba(198,244,50,0), rgba(198,244,50,.7), rgba(198,244,50,0))' }} aria-hidden="true" />
-        {(step === 'start' || step === 'password') && (
+        {((step === 'start' && !signup) || step === 'password') && (
           <div className="grid grid-cols-2 gap-1 p-1 bg-white/[0.06] border border-white/[0.08] rounded-2xl mb-5" role="tablist" aria-label="Способ входа">
             {([['start', 'По коду'], ['password', 'По паролю']] as const).map(([k, label]) => (
               <button key={k} role="tab" aria-selected={step === k} onClick={() => { setError(null); setTouched(false); setStep(k); }}
@@ -326,8 +329,8 @@ export default function DriverAuth() {
             <TargetField id="driver-signin-to" value={to} onChange={setTo} isEmail={isEmail} className={field(!!toProblem)} />
             <FieldError text={toProblem} />
             <ErrorBox error={error} />
-            <YellowButton busy={busy} disabled={busy}>Получить код</YellowButton>
-            <p className="text-center text-xs text-white/40">Номер +998… — код придёт на телефон, почта — письмом. Новый аккаунт создастся сам.</p>
+            <YellowButton busy={busy} disabled={busy}>{signup ? 'Зарегистрироваться' : 'Получить код'}</YellowButton>
+            <p className="text-center text-xs text-white/40">{signup ? 'Номер +998… — код придёт на телефон, почта — письмом.' : 'Номер +998… — код придёт на телефон, почта — письмом. Новый аккаунт создастся сам.'}</p>
           </form>
         )}
 
@@ -348,6 +351,15 @@ export default function DriverAuth() {
             <YellowButton busy={busy} disabled={busy}>Войти</YellowButton>
             <button type="button" onClick={() => { setError(null); setTouched(false); setStep('start'); }} className="w-full text-sm text-white/55 hover:text-white">Забыли пароль? Войдите по коду</button>
           </form>
+        )}
+
+        {(step === 'start' || step === 'password') && (
+          <p className="mt-4 text-center text-sm text-white/60">
+            {signup ? 'Уже есть аккаунт? ' : 'Нет аккаунта? '}
+            <button type="button" onClick={() => { setError(null); setTouched(false); setSignup(!signup); setStep('start'); }} className="font-bold text-[#C6F432]">
+              {signup ? 'Войти' : 'Зарегистрироваться'}
+            </button>
+          </p>
         )}
 
         {(step === 'start' || step === 'password') && (providers.apple || providers.google) && (

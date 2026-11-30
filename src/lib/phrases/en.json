@@ -4940,5 +4940,9 @@
 "{0} гибридных": "{0} hybrid",
 "Станция сети {0}. Зарядка, цена и оплата — в приложении {1}.": "A {0} network station. Charging, price and payment are in the {1} app.",
 "Открыть в {0}": "Open in {0}",
-"Данные о станциях — открытый список {0}.": "Station data: {0}'s public list."
+"Данные о станциях — открытый список {0}.": "Station data: {0}'s public list.",
+  "Создайте аккаунт": "Create an account",
+  "Введите номер или почту — пришлём код, и аккаунт готов": "Enter your number or email — we will send a code, and your account is ready",
+  "Номер +998… — код придёт на телефон, почта — письмом.": "A +998… number gets the code by phone, an email by letter.",
+  "Нет аккаунта?": "No account?"
 }
