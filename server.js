@@ -186,6 +186,20 @@ app.get("/sitemap.xml", (_req, res) => {
 `);
 });
 
+// One link for flyers and QR codes: voli.uz/app opens the App Store on an iPhone,
+// Google Play on Android, and the page with both buttons anywhere else.
+// ?src=flyer marks where the driver came from (Play's install referrer, Apple's campaign).
+const APP_STORE_URL = "https://apps.apple.com/uz/app/voli/id6836232117";
+const PLAY_URL = "https://play.google.com/store/apps/details?id=uz.voli.app";
+app.get(["/app", "/get"], (req, res) => {
+  const ua = String(req.get("user-agent") ?? "");
+  const src = String(req.query.src ?? "").replace(/[^\w-]/g, "").slice(0, 40);
+  res.set("Cache-Control", "no-store");
+  if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && /Mobile/i.test(ua))) return res.redirect(302, src ? `${APP_STORE_URL}?ct=${src}` : APP_STORE_URL);
+  if (/Android/i.test(ua)) return res.redirect(302, src ? `${PLAY_URL}&referrer=${encodeURIComponent(`utm_source=${src}&utm_medium=qr`)}` : PLAY_URL);
+  res.redirect(302, `${SITE}/join`);
+});
+
 app.use(express.static(distDir));
 
 // SPA fallback — любой не-API маршрут отдаёт index.html

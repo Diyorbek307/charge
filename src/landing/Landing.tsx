@@ -1433,8 +1433,8 @@ function JoinPage({ c, lang }: { c: LandingCopy; lang: Lang }) {
       <div className="lp-wrap">
         <div className="lp-stores rv">
           <p>{c.app.title}</p>
-          <span className="lp-store" aria-disabled="true"><Apple size={22} /><span><small>{c.app.soon}</small>App Store</span></span>
-          <span className="lp-store" aria-disabled="true"><Play size={20} /><span><small>{c.app.soon}</small>Google Play</span></span>
+          <a className="lp-store" href="https://apps.apple.com/uz/app/voli/id6836232117" target="_blank" rel="noopener noreferrer"><Apple size={22} /><span><small>{c.app.get}</small>App Store</span></a>
+          <a className="lp-store" href="https://play.google.com/store/apps/details?id=uz.voli.app" target="_blank" rel="noopener noreferrer"><Play size={20} /><span><small>{c.app.get}</small>Google Play</span></a>
         </div>
       </div>
     </div>

@@ -677,7 +677,8 @@
 .lp-join-done p { margin: 0 0 12px; color: var(--muted); }
 .lp-stores { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 56px 0 0; padding-top: 28px; border-top: 1px solid var(--line-2); }
 .lp-stores p { margin: 0 12px 0 0; font-weight: 750; font-size: 17px; }
-.lp-store { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 18px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line-2); font-weight: 800; font-size: 15px; opacity: 0.85; }
+.lp-store { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 18px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line-2); font-weight: 800; font-size: 15px; color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
+a.lp-store:hover { border-color: var(--ink, #111); transform: translateY(-1px); }
 .lp-store span { display: grid; line-height: 1.1; }
 .lp-store small { font-size: 11px; color: var(--muted); font-weight: 700; }
 

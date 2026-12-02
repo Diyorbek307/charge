@@ -358,8 +358,8 @@ const ru = {
     legend: ['есть', 'частично', 'нет'],
   },
   app: {
-    title: 'Скоро в App Store и Google Play',
-    soon: 'Скоро',
+    title: 'Скачайте Voli',
+    get: 'Скачать в',
   },
   join: {
     kicker: 'Подключиться',
@@ -799,8 +799,8 @@ const uz: LandingCopy = {
     legend: ['bor', 'qisman', 'yo‘q'],
   },
   app: {
-    title: 'Tez orada App Store va Google Play’da',
-    soon: 'Tez orada',
+    title: 'Voli’ni yuklab oling',
+    get: 'Yuklab oling',
   },
   join: {
     kicker: 'Ulanish',
@@ -1238,8 +1238,8 @@ const en: LandingCopy = {
     legend: ['yes', 'partly', 'no'],
   },
   app: {
-    title: 'Coming soon to the App Store and Google Play',
-    soon: 'Coming soon',
+    title: 'Get Voli',
+    get: 'Download on',
   },
   join: {
     kicker: 'Join',
