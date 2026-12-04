@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, ChevronDown, Eye, EyeOff, Lock, LoaderCircle, Mail, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Eye, EyeOff, Lock, LoaderCircle, Mail, Phone, TriangleAlert } from 'lucide-react';
 import { PHONE_COUNTRIES, DEFAULT_COUNTRY, countryOf, validPhone } from '../../lib/phoneCountries';
 import { useSync } from '../../lib/sync';
 import { readFirstRun } from '../../lib/firstRun';
@@ -87,6 +87,8 @@ export default function DriverAuth() {
   const [slide, setSlide] = useState(0);
   const [providers, setProviders] = useState<Providers>({ google: null, apple: null });
   const [to, setTo] = useState('');
+  // A number (with its country) or an address: one at a time, the driver switches under the field.
+  const [via, setVia] = useState<'phone' | 'email'>('phone');
   const [sentTo, setSentTo] = useState<{ to: string; channel: 'sms' | 'email'; via?: string } | null>(null);
   const [demoCode, setDemoCode] = useState<string | null>(null);
   const [code, setCode] = useState('');
@@ -265,7 +267,8 @@ export default function DriverAuth() {
     );
   }
 
-  const isEmail = looksLikeEmail(to);
+  const isEmail = via === 'email';
+  const switchVia = () => { setVia(isEmail ? 'phone' : 'email'); setTo(''); setTouched(false); setError(null); };
   const back = () => {
     setError(null);
     setTouched(false);
@@ -273,10 +276,10 @@ export default function DriverAuth() {
     setStep(step === 'start' || step === 'password' ? 'welcome' : 'start');
   };
   // Shown under the field once the driver has tried: a number or an address, said plainly.
-  const toProblem = touched && !validTarget(to) ? 'Введите номер телефона полностью или почту' : null;
+  const toProblem = touched && !validTarget(to, via) ? (isEmail ? 'Введите почту, например name@mail.uz' : 'Введите номер телефона полностью') : null;
   const passwordProblem = touched && step === 'password' && !password ? 'Введите пароль' : null;
   const head: Record<Exclude<Step, 'welcome'>, [string, string]> = {
-    start: signup ? ['Создайте аккаунт', 'Введите номер или почту — пришлём код, и аккаунт готов'] : ['С возвращением', 'Войдите или создайте аккаунт — заряжайтесь во всех сетях'],
+    start: signup ? ['Создайте аккаунт', isEmail ? 'Введите почту — пришлём код, и аккаунт готов' : 'Введите номер телефона — пришлём код, и аккаунт готов'] : ['С возвращением', 'Войдите или создайте аккаунт — заряжайтесь во всех сетях'],
     password: ['С возвращением', 'Войдите или создайте аккаунт — заряжайтесь во всех сетях'],
     code: ['Введите код', sentTo ? `${sentTo.channel === 'email' ? 'Отправили письмо на' : sentTo.via === 'telegram' ? 'Отправили код в Telegram на' : 'Отправили SMS на'} ${sentTo.to}` : ''],
     name: ['Как вас зовут?', 'Последний шаг — и аккаунт готов'],
@@ -326,19 +329,21 @@ export default function DriverAuth() {
         )}
 
         {step === 'start' && (
-          <form onSubmit={e => { setTouched(true); if (!validTarget(to)) { e.preventDefault(); return; } void sendCode(e); }} noValidate className="space-y-3 sp5-step">
+          <form onSubmit={e => { setTouched(true); if (!validTarget(to, via)) { e.preventDefault(); return; } void sendCode(e); }} noValidate className="space-y-3 sp5-step">
             <TargetField id="driver-signin-to" value={to} onChange={setTo} isEmail={isEmail} className={field(!!toProblem)} />
             <FieldError text={toProblem} />
+            <ViaSwitch isEmail={isEmail} onSwitch={switchVia} />
             <ErrorBox error={error} />
             <YellowButton busy={busy} disabled={busy}>{signup ? 'Зарегистрироваться' : 'Получить код'}</YellowButton>
-            <p className="text-center text-xs text-white/40">{signup ? 'Номер +998… — код придёт на телефон, почта — письмом.' : 'Номер +998… — код придёт на телефон, почта — письмом. Новый аккаунт создастся сам.'}</p>
+            <p className="text-center text-xs text-white/40">{`${isEmail ? 'Код придёт письмом на эту почту.' : 'Код придёт по SMS на этот номер.'}${signup ? '' : ' Новый аккаунт создастся сам.'}`}</p>
           </form>
         )}
 
         {step === 'password' && (
-          <form onSubmit={e => { setTouched(true); if (!validTarget(to) || !password) { e.preventDefault(); return; } void signInWithPassword(e); }} noValidate className="space-y-3 sp5-step">
+          <form onSubmit={e => { setTouched(true); if (!validTarget(to, via) || !password) { e.preventDefault(); return; } void signInWithPassword(e); }} noValidate className="space-y-3 sp5-step">
             <TargetField id="driver-login" value={to} onChange={setTo} isEmail={isEmail} className={field(!!toProblem)} />
             <FieldError text={toProblem} />
+            <ViaSwitch isEmail={isEmail} onSwitch={switchVia} />
             <label className="relative block">
               <span className="sr-only">Пароль</span>
               <span className={`absolute left-4 top-1/2 -translate-y-1/2 ${passwordProblem ? 'text-red-400' : 'text-white/40'}`}><Lock size={18} /></span>
@@ -422,54 +427,66 @@ export default function DriverAuth() {
   );
 }
 
-/** Letters or «@» in it: an address, not a number. */
-const looksLikeEmail = (raw: string) => /[^\d\s+()-]/.test(raw);
+/** "+998 90 123 45 67" (or another country of ours), or "name@mail.ru": the same check the server makes. */
+const validTarget = (raw: string, via: 'phone' | 'email') =>
+  via === 'email' ? /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(raw.trim()) : validPhone(raw);
 
-/** "+998 90 123 45 67" (or another country of ours) or "name@mail.ru": the same check the server makes. */
-const validTarget = (raw: string) =>
-  /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(raw.trim()) || (!looksLikeEmail(raw) && validPhone(raw.trim().startsWith('+') ? raw : `+998${raw}`));
+/** Under the field: use the other one instead. */
+function ViaSwitch({ isEmail, onSwitch }: { isEmail: boolean; onSwitch: () => void }) {
+  return (
+    <button type="button" onClick={onSwitch} className="-mt-1 pl-1 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#C6F432]">
+      {isEmail ? <Phone size={14} /> : <Mail size={14} />}{isEmail ? 'Использовать номер телефона' : 'Использовать почту'}
+    </button>
+  );
+}
 
 /**
- * The number or the address. For a number the country sits on the left, Uzbekistan
- * by default: the driver types only the rest, and the field hands up "+<code> <rest>".
- * Typing letters turns it into an address field.
+ * The number with its country on the left (Uzbekistan by default: the driver types only
+ * the rest, the field hands up "+<code> <rest>"), or, after the switch, the address.
  */
 function TargetField({ id, value, onChange, isEmail, className }: { id: string; value: string; onChange: (v: string) => void; isEmail: boolean; className: string }) {
   const { lang } = useI18n();
   const [country, setCountry] = useState(() => countryOf(value) ?? DEFAULT_COUNTRY);
-  // What the driver sees: the address, or the number without its country code.
-  const local = isEmail ? value : value.startsWith(`+${country.dial}`) ? value.slice(country.dial.length + 1).trimStart() : value;
+  if (isEmail) {
+    return (
+      <label className="relative block">
+        <span className="sr-only">Почта</span>
+        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none"><Mail size={18} /></span>
+        <input id={id} type="email" value={value} onChange={e => onChange(e.target.value.trim())} autoComplete="username" inputMode="email" autoCapitalize="none"
+          placeholder="name@mail.uz" className={`${className} pl-12 pr-4`} />
+      </label>
+    );
+  }
+  // What the driver sees: the number without its country code.
+  const local = value.startsWith(`+${country.dial}`) ? value.slice(country.dial.length + 1).trimStart() : value;
   const emit = (text: string, c = country) => {
-    if (looksLikeEmail(text) || !text.trim()) return onChange(text);
+    const clean = text.replace(/[^\d\s+()-]/g, '');
+    if (!clean.trim()) return onChange('');
     // A whole number pasted with its own code keeps it.
-    if (text.trim().startsWith('+')) {
-      const found = countryOf(text);
+    if (clean.trim().startsWith('+')) {
+      const found = countryOf(clean);
       if (found) setCountry(found);
-      return onChange(text.trim());
+      return onChange(clean.trim());
     }
-    onChange(`+${c.dial} ${text}`);
+    onChange(`+${c.dial} ${clean}`);
   };
   return (
     <div className="relative">
-      {isEmail ? (
-        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none"><Mail size={18} /></span>
-      ) : (
-        <label className="absolute left-1.5 top-1/2 -translate-y-1/2 h-[42px] pl-2.5 pr-2 rounded-xl bg-white/[0.06] border border-white/10 inline-flex items-center gap-1.5 text-[15px] text-white font-semibold">
-          <span className="sr-only">Страна</span>
-          <span aria-hidden="true" className="text-[19px] leading-none">{country.flag}</span>
-          <span aria-hidden="true">{`+${country.dial}`}</span>
-          <ChevronDown size={14} className="text-white/50" aria-hidden="true" />
-          {/* The phone's own list: easy to scroll and to read. */}
-          <select aria-label="Страна" value={country.iso} className="absolute inset-0 opacity-0 cursor-pointer"
-            onChange={e => { const c = PHONE_COUNTRIES.find(x => x.iso === e.target.value) ?? DEFAULT_COUNTRY; setCountry(c); emit(local, c); }}>
-            {PHONE_COUNTRIES.map(c => <option key={c.iso} value={c.iso}>{`${c.flag} ${c.name[lang] ?? c.name.ru} +${c.dial}`}</option>)}
-          </select>
-        </label>
-      )}
+      <label className="absolute left-1.5 top-1/2 -translate-y-1/2 h-[42px] pl-2.5 pr-2 rounded-xl bg-white/[0.06] border border-white/10 inline-flex items-center gap-1.5 text-[15px] text-white font-semibold">
+        <span className="sr-only">Страна</span>
+        <span aria-hidden="true" className="text-[19px] leading-none">{country.flag}</span>
+        <span aria-hidden="true">{`+${country.dial}`}</span>
+        <ChevronDown size={14} className="text-white/50" aria-hidden="true" />
+        {/* The phone's own list: easy to scroll and to read. */}
+        <select aria-label="Страна" value={country.iso} className="absolute inset-0 opacity-0 cursor-pointer"
+          onChange={e => { const c = PHONE_COUNTRIES.find(x => x.iso === e.target.value) ?? DEFAULT_COUNTRY; setCountry(c); emit(local, c); }}>
+          {PHONE_COUNTRIES.map(c => <option key={c.iso} value={c.iso}>{`${c.flag} ${c.name[lang] ?? c.name.ru} +${c.dial}`}</option>)}
+        </select>
+      </label>
       <label className="block">
-        <span className="sr-only">Телефон или почта</span>
-        <input id={id} value={local} onChange={e => emit(e.target.value)} autoComplete="username" inputMode={isEmail ? 'email' : 'text'}
-          placeholder={isEmail ? 'Почта' : `${country.example} или почта`} className={`${className} ${isEmail ? 'pl-12' : 'pl-[118px]'} pr-4`} />
+        <span className="sr-only">Номер телефона</span>
+        <input id={id} type="tel" value={local} onChange={e => emit(e.target.value)} autoComplete="tel-national" inputMode="tel"
+          placeholder={country.example} className={`${className} pl-[118px] pr-4`} />
       </label>
     </div>
   );

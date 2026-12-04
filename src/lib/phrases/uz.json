@@ -4953,5 +4953,15 @@
   "Введите номер телефона полностью или почту": "Telefon raqamini to‘liq yoki pochtani kiriting",
   "Страна": "Mamlakat",
   "Почта": "Pochta",
-  "{0} или почта": "{0} yoki pochta"
+  "{0} или почта": "{0} yoki pochta",
+  "Введите почту, например name@mail.uz": "Pochtani kiriting, masalan name@mail.uz",
+  "Введите номер телефона полностью": "Telefon raqamini to‘liq kiriting",
+  "Введите почту — пришлём код, и аккаунт готов": "Pochtani kiriting — kod yuboramiz va akkaunt tayyor",
+  "Введите номер телефона — пришлём код, и аккаунт готов": "Telefon raqamini kiriting — kod yuboramiz va akkaunt tayyor",
+  "Код придёт письмом на эту почту.": "Kod shu pochtaga xat bilan keladi.",
+  "Код придёт по SMS на этот номер.": "Kod shu raqamga SMS orqali keladi.",
+  "Код придёт письмом на эту почту. Новый аккаунт создастся сам.": "Kod shu pochtaga xat bilan keladi. Yangi akkaunt o‘zi yaratiladi.",
+  "Код придёт по SMS на этот номер. Новый аккаунт создастся сам.": "Kod shu raqamga SMS orqali keladi. Yangi akkaunt o‘zi yaratiladi.",
+  "Использовать номер телефона": "Telefon raqamidan foydalanish",
+  "Использовать почту": "Pochtadan foydalanish"
 }

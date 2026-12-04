@@ -4953,5 +4953,15 @@
   "Введите номер телефона полностью или почту": "Enter the full phone number or an email",
   "Страна": "Country",
   "Почта": "Email",
-  "{0} или почта": "{0} or email"
+  "{0} или почта": "{0} or email",
+  "Введите почту, например name@mail.uz": "Enter an email, e.g. name@mail.uz",
+  "Введите номер телефона полностью": "Enter the full phone number",
+  "Введите почту — пришлём код, и аккаунт готов": "Enter your email — we will send a code, and your account is ready",
+  "Введите номер телефона — пришлём код, и аккаунт готов": "Enter your phone number — we will send a code, and your account is ready",
+  "Код придёт письмом на эту почту.": "The code comes by email to this address.",
+  "Код придёт по SMS на этот номер.": "The code comes by SMS to this number.",
+  "Код придёт письмом на эту почту. Новый аккаунт создастся сам.": "The code comes by email to this address. A new account is created by itself.",
+  "Код придёт по SMS на этот номер. Новый аккаунт создастся сам.": "The code comes by SMS to this number. A new account is created by itself.",
+  "Использовать номер телефона": "Use a phone number",
+  "Использовать почту": "Use email"
 }
