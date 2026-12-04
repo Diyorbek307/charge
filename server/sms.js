@@ -145,9 +145,9 @@ export async function issueCode(phone, purpose, client) {
   if (configured) {
     try {
       if (byMail) await sendCodeLetter(phone, code);
-      // Exactly the template approved in Eskiz; with Cyrillic in it one SMS holds
-      // 70 characters, and this is 62, so a code costs one SMS, not two.
-      else if (eskizConfigured()) await eskizSend(phone, `Voli: kod ${code}. Hech kimga aytmang. Никому не сообщайте код.`);
+      // Exactly the template sent to Eskiz's moderation (it wants the purpose and the
+      // resource named); with Cyrillic in it one SMS holds 70 characters, and this is 65.
+      else if (eskizConfigured()) await eskizSend(phone, `Код для входа в приложение Voli: ${code}. Никому не сообщайте его.`);
       else await tgSend(phone, code);
     } catch (err) {
       console.warn(byMail ? '[mail]' : '[sms]', err.message);

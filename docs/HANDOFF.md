@@ -372,7 +372,7 @@ https://claude.ai/artifact/979NqgHA7Hev4D17Wkgy25. Обе принадлежат
    Render → `TELEGRAM_GATEWAY_TOKEN`. Код приходит в Telegram водителя (чат «Verification Codes»).
    Нет Telegram — водитель входит по коду на почту или по паролю. Если позже задать Eskiz, коды пойдут SMS.
    **SMS (Eskiz)**, на будущее: Eskiz работает только с юрлицами: добавить реквизиты VOLI ENERGY,
-   «Запрос договора», шаблон `Voli: kod %d. Hech kimga aytmang. Никому не сообщайте код.` (62 знака — одна SMS),
+   «Запрос договора», шаблон (05.12, по правилам модерации Eskiz — с целью и названием, пример кода вместо маски) `Код для входа в приложение Voli: 123456. Никому не сообщайте его.` (65 знаков — одна SMS; текст в `server/sms.js`),
    ник «Voli», затем `ESKIZ_EMAIL`, `ESKIZ_PASSWORD`, `ESKIZ_FROM` в Render — **только после**
    одобрения договора и шаблона.
 5. **Нативные уведомления** — код и проект Firebase (`voli-c7897`, `android/app/google-services.json`) готовы;
