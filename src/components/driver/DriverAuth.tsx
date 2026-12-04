@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, Eye, EyeOff, Lock, LoaderCircle, Mail, Phone, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Eye, EyeOff, Lock, LoaderCircle, Mail, TriangleAlert } from 'lucide-react';
+import { PHONE_COUNTRIES, DEFAULT_COUNTRY, countryOf, validPhone } from '../../lib/phoneCountries';
 import { useSync } from '../../lib/sync';
 import { readFirstRun } from '../../lib/firstRun';
 import { usePlatform } from '../../lib/platform';
@@ -264,7 +265,7 @@ export default function DriverAuth() {
     );
   }
 
-  const isEmail = to.includes('@');
+  const isEmail = looksLikeEmail(to);
   const back = () => {
     setError(null);
     setTouched(false);
@@ -272,7 +273,7 @@ export default function DriverAuth() {
     setStep(step === 'start' || step === 'password' ? 'welcome' : 'start');
   };
   // Shown under the field once the driver has tried: a number or an address, said plainly.
-  const toProblem = touched && !validTarget(to) ? 'Введите номер +998 XX XXX XX XX или почту' : null;
+  const toProblem = touched && !validTarget(to) ? 'Введите номер телефона полностью или почту' : null;
   const passwordProblem = touched && step === 'password' && !password ? 'Введите пароль' : null;
   const head: Record<Exclude<Step, 'welcome'>, [string, string]> = {
     start: signup ? ['Создайте аккаунт', 'Введите номер или почту — пришлём код, и аккаунт готов'] : ['С возвращением', 'Войдите или создайте аккаунт — заряжайтесь во всех сетях'],
@@ -421,19 +422,56 @@ export default function DriverAuth() {
   );
 }
 
-/** "+998 90 123 45 67" or "name@mail.ru": the same check the server makes. */
-const validTarget = (raw: string) => {
-  const digits = raw.replace(/\D/g, '');
-  return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(raw.trim()) || (!raw.includes('@') && (digits.length === 9 || (digits.length === 12 && digits.startsWith('998'))));
-};
+/** Letters or «@» in it: an address, not a number. */
+const looksLikeEmail = (raw: string) => /[^\d\s+()-]/.test(raw);
 
+/** "+998 90 123 45 67" (or another country of ours) or "name@mail.ru": the same check the server makes. */
+const validTarget = (raw: string) =>
+  /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(raw.trim()) || (!looksLikeEmail(raw) && validPhone(raw.trim().startsWith('+') ? raw : `+998${raw}`));
+
+/**
+ * The number or the address. For a number the country sits on the left, Uzbekistan
+ * by default: the driver types only the rest, and the field hands up "+<code> <rest>".
+ * Typing letters turns it into an address field.
+ */
 function TargetField({ id, value, onChange, isEmail, className }: { id: string; value: string; onChange: (v: string) => void; isEmail: boolean; className: string }) {
+  const { lang } = useI18n();
+  const [country, setCountry] = useState(() => countryOf(value) ?? DEFAULT_COUNTRY);
+  // What the driver sees: the address, or the number without its country code.
+  const local = isEmail ? value : value.startsWith(`+${country.dial}`) ? value.slice(country.dial.length + 1).trimStart() : value;
+  const emit = (text: string, c = country) => {
+    if (looksLikeEmail(text) || !text.trim()) return onChange(text);
+    // A whole number pasted with its own code keeps it.
+    if (text.trim().startsWith('+')) {
+      const found = countryOf(text);
+      if (found) setCountry(found);
+      return onChange(text.trim());
+    }
+    onChange(`+${c.dial} ${text}`);
+  };
   return (
-    <label className="relative block">
-      <span className="sr-only">Телефон или почта</span>
-      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40">{isEmail ? <Mail size={18} /> : <Phone size={18} />}</span>
-      <input id={id} value={value} onChange={e => onChange(e.target.value)} autoComplete="username" inputMode={isEmail ? 'email' : 'text'} placeholder="Телефон или почта" className={`${className} pl-12 pr-4`} />
-    </label>
+    <div className="relative">
+      {isEmail ? (
+        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none"><Mail size={18} /></span>
+      ) : (
+        <label className="absolute left-1.5 top-1/2 -translate-y-1/2 h-[42px] pl-2.5 pr-2 rounded-xl bg-white/[0.06] border border-white/10 inline-flex items-center gap-1.5 text-[15px] text-white font-semibold">
+          <span className="sr-only">Страна</span>
+          <span aria-hidden="true" className="text-[19px] leading-none">{country.flag}</span>
+          <span aria-hidden="true">{`+${country.dial}`}</span>
+          <ChevronDown size={14} className="text-white/50" aria-hidden="true" />
+          {/* The phone's own list: easy to scroll and to read. */}
+          <select aria-label="Страна" value={country.iso} className="absolute inset-0 opacity-0 cursor-pointer"
+            onChange={e => { const c = PHONE_COUNTRIES.find(x => x.iso === e.target.value) ?? DEFAULT_COUNTRY; setCountry(c); emit(local, c); }}>
+            {PHONE_COUNTRIES.map(c => <option key={c.iso} value={c.iso}>{`${c.flag} ${c.name[lang] ?? c.name.ru} +${c.dial}`}</option>)}
+          </select>
+        </label>
+      )}
+      <label className="block">
+        <span className="sr-only">Телефон или почта</span>
+        <input id={id} value={local} onChange={e => emit(e.target.value)} autoComplete="username" inputMode={isEmail ? 'email' : 'text'}
+          placeholder={isEmail ? 'Почта' : `${country.example} или почта`} className={`${className} ${isEmail ? 'pl-12' : 'pl-[118px]'} pr-4`} />
+      </label>
+    </div>
   );
 }
 

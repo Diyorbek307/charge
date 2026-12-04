@@ -4949,5 +4949,9 @@
   "Откроется после пополнения на {0} сум": "Opens after topping up {0} sum",
   "Баланс {0} сум · бонус откроется после пополнения на {1} сум": "Balance {0} sum · the bonus opens after topping up {1} sum",
   "Бонусы и акции Voli — после пополнения на": "Voli bonuses and promotions — after topping up",
-  "Пока водитель не пополнил свой кошелёк на эту сумму (всего), бонусы не тратятся на зарядку и скидки за счёт Voli не действуют. Бонусы при этом копятся. 0 — без условия": "Until the driver has topped up their own wallet by this amount in total, bonuses do not pay for charging and Voli-funded discounts do not apply. Bonuses still build up. 0 — no condition"
+  "Пока водитель не пополнил свой кошелёк на эту сумму (всего), бонусы не тратятся на зарядку и скидки за счёт Voli не действуют. Бонусы при этом копятся. 0 — без условия": "Until the driver has topped up their own wallet by this amount in total, bonuses do not pay for charging and Voli-funded discounts do not apply. Bonuses still build up. 0 — no condition",
+  "Введите номер телефона полностью или почту": "Enter the full phone number or an email",
+  "Страна": "Country",
+  "Почта": "Email",
+  "{0} или почта": "{0} or email"
 }

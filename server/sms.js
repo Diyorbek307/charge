@@ -46,11 +46,28 @@ const MAX_PER_CLIENT_PER_HOUR = 20;
 const MAX_ATTEMPTS = 5;
 export const PURPOSES = ['register', 'reset', 'signin'];
 
-/** "+998 90 123-45-67", "901234567" and "998901234567" all become "+998901234567". */
+/**
+ * The countries a sign-in number may come from, as the app offers them
+ * (src/lib/phoneCountries.ts): code → digits after it. Only these, so codes
+ * cannot be sent to expensive numbers anywhere in the world.
+ */
+export const PHONE_CODES = { 998: [9, 9], 7: [10, 10], 996: [9, 9], 992: [9, 9], 993: [8, 8], 994: [9, 9], 90: [10, 10], 971: [9, 9], 82: [9, 10], 86: [11, 11], 1: [10, 10], 44: [10, 10], 49: [10, 11] };
+
+/**
+ * "+998 90 123-45-67", "901234567" and "998901234567" all become "+998901234567".
+ * Another country's number comes with its "+": "+7 701 123 45 67" → "+77011234567".
+ */
 export function normalizePhone(raw) {
-  let digits = String(raw ?? '').replace(/\D/g, '');
+  const text = String(raw ?? '').trim();
+  let digits = text.replace(/\D/g, '');
   if (digits.length === 9) digits = `998${digits}`;
-  return /^998\d{9}$/.test(digits) ? `+${digits}` : null;
+  if (/^998\d{9}$/.test(digits)) return `+${digits}`;
+  if (!text.startsWith('+') || digits.startsWith('998')) return null;
+  const code = Object.keys(PHONE_CODES).sort((a, b) => b.length - a.length).find(c => digits.startsWith(c));
+  if (!code) return null;
+  const [min, max] = PHONE_CODES[code];
+  const rest = digits.length - code.length;
+  return rest >= min && rest <= max ? `+${digits}` : null;
 }
 
 /** "Name@Mail.ru " becomes "name@mail.ru"; anything that is not an address, null. */

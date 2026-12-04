@@ -4949,5 +4949,9 @@
   "Откроется после пополнения на {0} сум": "{0} so‘m to‘ldirilgandan keyin ochiladi",
   "Баланс {0} сум · бонус откроется после пополнения на {1} сум": "Balans {0} so‘m · bonus {1} so‘m to‘ldirilgandan keyin ochiladi",
   "Бонусы и акции Voli — после пополнения на": "Voli bonuslari va aksiyalari — to‘ldirishdan keyin",
-  "Пока водитель не пополнил свой кошелёк на эту сумму (всего), бонусы не тратятся на зарядку и скидки за счёт Voli не действуют. Бонусы при этом копятся. 0 — без условия": "Haydovchi o‘z hamyonini jami shu summaga to‘ldirmaguncha bonuslar quvvatlashga sarflanmaydi va Voli hisobidan chegirmalar amal qilmaydi. Bonuslar esa yig‘ilib boradi. 0 — shartsiz"
+  "Пока водитель не пополнил свой кошелёк на эту сумму (всего), бонусы не тратятся на зарядку и скидки за счёт Voli не действуют. Бонусы при этом копятся. 0 — без условия": "Haydovchi o‘z hamyonini jami shu summaga to‘ldirmaguncha bonuslar quvvatlashga sarflanmaydi va Voli hisobidan chegirmalar amal qilmaydi. Bonuslar esa yig‘ilib boradi. 0 — shartsiz",
+  "Введите номер телефона полностью или почту": "Telefon raqamini to‘liq yoki pochtani kiriting",
+  "Страна": "Mamlakat",
+  "Почта": "Pochta",
+  "{0} или почта": "{0} yoki pochta"
 }
