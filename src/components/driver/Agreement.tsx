@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronRight, FileText, X } from 'lucide-react';
 import { useI18n } from '../../lib/i18n';
 import { LEGAL } from '../../landing/legal';
@@ -49,11 +50,14 @@ function DarkCheck({ checked, onChange, children, required, strong }: { checked:
   );
 }
 
-/** The whole agreement, readable without leaving the screen. */
+/**
+ * The whole agreement, readable without leaving the screen. Put straight into the page's body:
+ * inside the sign-in card it was shut in the card's box instead of covering the screen.
+ */
 export function LegalSheet({ onClose }: { onClose: () => void }) {
   const doc = LEGAL.consent;
   const { lang } = useI18n();
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[10001] bg-white flex flex-col pg-sheet-in text-left" role="dialog" aria-modal="true" aria-label={doc.title}>
       <div className="px-4 h-14 flex items-center gap-2 border-b border-slate-100 shrink-0">
         <span className="flex-1 text-sm font-bold text-[#111] truncate">Пользовательское соглашение</span>
@@ -76,6 +80,7 @@ export function LegalSheet({ onClose }: { onClose: () => void }) {
       <div className="px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] shrink-0">
         <button type="button" onClick={onClose} className="w-full h-14 rounded-2xl bg-[#C6F432] text-[#111] font-bold text-base">Понятно</button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -934,8 +934,9 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 .pg-battery-fill { animation: pg-battery-fill 1.4s ease-in-out infinite; }
 @keyframes pg-battery-fill { 0% { width: 8%; } 80%, 100% { width: 100%; } }
 /* Sign-in: a shine running through the greeting, sparks rising over the photo. */
-.sp4-shimmer { background-size: 250% 100%; animation: pg-shine 4s linear infinite; }
-.sp4-float { opacity: 0; animation: sp4-float 3.6s ease-in infinite; }
+/* Twice, then still: an endless shine on text is repainted every frame. */
+.sp4-shimmer { background-size: 250% 100%; animation: pg-shine 4s linear 2; }
+.sp4-float { opacity: 0; animation: sp4-float 3.6s ease-in infinite; will-change: transform, opacity; }
 @keyframes sp4-float { 0% { opacity: 0; transform: translateY(0) scale(.6); } 20% { opacity: .9; } 100% { opacity: 0; transform: translateY(-190px) scale(1); } }
 /* Between the welcome and the sign-in: the words leave, the photo shrinks into the header (on the way back the welcome comes out of a blur), the rest comes in piece by piece. */
 .sp5-out { animation: sp5-out .3s cubic-bezier(.4,0,1,1) forwards; }
@@ -952,6 +953,9 @@ input::-ms-reveal, input::-ms-clear { display: none; }
 .pg-kenburns { animation: pg-kenburns 18s ease-out both; transform-origin: 50% 60%; }
 @keyframes pg-kenburns { from { transform: scale(1.12); } to { transform: scale(1); } }
 /* A live charge: a shine runs through the battery's fill. */
+/* The same shine moved by transform, which the phone draws without repainting the button. */
+.pg-flow-x { position: absolute; top: 0; bottom: 0; left: 0; width: 60%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent); transform: translateX(-100%); animation: pg-flow-x 2.2s linear infinite; will-change: transform; pointer-events: none; }
+@keyframes pg-flow-x { to { transform: translateX(270%); } }
 .pg-flow { background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.55) 50%, transparent 70%); background-size: 250% 100%; animation: pg-shine 2.2s linear infinite; }
 /* A live charge: a spark runs round the ring. */
 .pg-orbit { transform-box: view-box; transform-origin: 100px 100px; animation: pg-orbit 2.6s linear infinite; }

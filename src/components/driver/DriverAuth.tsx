@@ -24,7 +24,7 @@ const SLIDES = [
 ];
 
 const YELLOW = 'linear-gradient(90deg, #DEF88C, #C6F432 55%, #A8E81F)';
-const SPARKS = Array.from({ length: 14 }, (_, i) => ({ x: (i * 37 + 11) % 100, s: 2 + (i % 3), d: (i * 0.53) % 4, t: 3.2 + (i % 4) * 0.7 }));
+const SPARKS = Array.from({ length: 9 }, (_, i) => ({ x: (i * 37 + 11) % 100, s: 2 + (i % 3), d: (i * 0.53) % 4, t: 3.2 + (i % 4) * 0.7 }));
 const readRef = () => {
   try {
     return localStorage.getItem('pg-ref') ?? '';
@@ -298,12 +298,12 @@ export default function DriverAuth() {
         <img src="/welcome/welcome.jpg" alt="" className="w-full h-full object-cover object-[50%_74%] sp5-img-in" />
         <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(7,7,7,.55) 0%, rgba(7,7,7,.15) 35%, rgba(7,7,7,.75) 72%, #070707 100%)' }} />
         {SPARKS.map((sp, i) => (
-          <span key={i} className="absolute bottom-6 rounded-full sp4-float" style={{ left: `${sp.x}%`, width: sp.s, height: sp.s, background: '#DEF88C', boxShadow: '0 0 8px 2px rgba(198,244,50,.7)', animationDelay: `${sp.d}s`, animationDuration: `${sp.t}s` }} />
+          <span key={i} className="absolute bottom-6 rounded-full sp4-float" style={{ left: `${sp.x}%`, width: sp.s * 4, height: sp.s * 4, background: 'radial-gradient(circle, #F4FDD8 0, #DEF88C 22%, rgba(198,244,50,.45) 34%, rgba(198,244,50,0) 70%)', animationDelay: `${sp.d}s`, animationDuration: `${sp.t}s` }} />
         ))}
       </div>
 
       <div className="relative px-5 flex items-center justify-between sp5-in" style={{ animationDelay: '.3s', paddingTop: 'calc(0.75rem + var(--bleed, 0px))' }}>
-        <button onClick={back} aria-label="Назад" className="w-10 h-10 rounded-full grid place-items-center text-white bg-white/10 border border-white/15 backdrop-blur-md hover:bg-white/20"><ArrowLeft size={19} /></button>
+        <button onClick={back} aria-label="Назад" className="w-10 h-10 rounded-full grid place-items-center text-white bg-black/45 border border-white/15 hover:bg-black/60"><ArrowLeft size={19} /></button>
         <Logo size={28} ink="#FFFFFF" />
         <span className="w-10" />
       </div>
@@ -316,8 +316,9 @@ export default function DriverAuth() {
         <p className="mt-2 text-sm text-white/60 max-w-[330px]">{sub}</p>
       </div>
 
-      {/* The glass card with the form */}
-      <div className="relative mx-4 mt-6 mb-6 rounded-[28px] p-5 bg-white/[0.06] border border-white/10 backdrop-blur-xl pg-card-up" style={{ boxShadow: '0 24px 60px rgba(0,0,0,.55)', animationDelay: '.48s' }}>
+      {/* The card with the form. No backdrop blur: over the moving photo and sparks the phone had
+          to redraw it every frame, and the screen lagged; on this dark it looks the same. */}
+      <div className="relative mx-4 mt-6 mb-6 rounded-[28px] p-5 bg-[#161616] border border-white/10 pg-card-up" style={{ boxShadow: '0 24px 60px rgba(0,0,0,.55)', animationDelay: '.48s' }}>
         <span className="absolute inset-x-8 top-0 h-px" style={{ background: 'linear-gradient(90deg, rgba(198,244,50,0), rgba(198,244,50,.7), rgba(198,244,50,0))' }} aria-hidden="true" />
         {((step === 'start' && !signup) || step === 'password') && (
           <div className="grid grid-cols-2 gap-1 p-1 bg-white/[0.06] border border-white/[0.08] rounded-2xl mb-5" role="tablist" aria-label="Способ входа">
@@ -500,16 +501,16 @@ function FieldError({ text }: { text: string | null }) {
 function YellowButton({ busy, disabled, children }: { busy: boolean; disabled: boolean; children: React.ReactNode }) {
   return (
     <button type="submit" disabled={disabled} className="relative overflow-hidden w-full h-[54px] rounded-2xl text-[#111] font-bold text-[16px] inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-50" style={{ background: YELLOW, boxShadow: '0 10px 30px rgba(198,244,50,.35)' }}>
-      <span className="absolute inset-0 pg-flow opacity-70" aria-hidden="true" />
+      <span className="pg-flow-x opacity-70" aria-hidden="true" />
       <span className="relative inline-flex items-center gap-2">{busy ? <LoaderCircle size={20} className="animate-spin" /> : children}</span>
     </button>
   );
 }
 
-/** While the server checks: the whole screen blurs, energy runs down the cable and the battery fills. */
+/** While the server checks: the screen dims, energy runs down the cable and the battery fills. */
 function SigningIn() {
   return (
-    <div className="absolute inset-0 z-20 bg-[#070707]/70 backdrop-blur-xl grid place-items-center pg-reveal" role="status" aria-live="polite">
+    <div className="absolute inset-0 z-20 bg-[#070707]/[0.93] grid place-items-center pg-reveal" role="status" aria-live="polite">
       <div className="flex flex-col items-center gap-3">
         <ChargeScene dark className="block w-[260px] h-auto" />
         <p className="text-[15px] font-bold text-white">Входим…</p>
@@ -556,7 +557,7 @@ function ErrorBox({ error }: { error: string | null }) {
 function LangChips() {
   const { lang, setLang } = useI18n();
   return (
-    <div style={{ top: 'calc(0.75rem + var(--bleed, 0px))' }} className="absolute right-3 z-10 flex gap-1 p-1 rounded-full bg-black/35 border border-white/15 backdrop-blur-md" role="radiogroup" aria-label="Язык приложения">
+    <div style={{ top: 'calc(0.75rem + var(--bleed, 0px))' }} className="absolute right-3 z-10 flex gap-1 p-1 rounded-full bg-black/55 border border-white/15" role="radiogroup" aria-label="Язык приложения">
       {LANGS.map(l => (
         <button key={l.id} role="radio" aria-checked={lang === l.id} aria-label={l.full} onClick={() => setLang(l.id)}
           className={`h-7 min-w-[34px] px-2 rounded-full text-[11px] font-bold transition-colors ${lang === l.id ? 'bg-[#C6F432] text-[#111]' : 'text-white/75 hover:text-white'}`}>
