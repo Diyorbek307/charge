@@ -3,7 +3,7 @@ import { ArrowDownToLine, Zap, Percent, Wallet } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import type { DirectReport, Portal } from '../../lib/api';
 import { useSync } from '../../lib/sync';
-import { money, num, dateTime } from '../../lib/analytics';
+import { money, num, dateTime, dayShort } from '../../lib/analytics';
 import { Page, Card, Kpi, Loading, ErrorNote, Pill, Empty, Segmented, CHART } from './ui';
 
 const KIND: Record<DirectReport['lines'][number]['kind'], { label: string; tone: 'green' | 'amber' | 'slate' | 'red' }> = {
@@ -32,7 +32,7 @@ export function DirectSettlement({ portal }: { portal: Extract<Portal, 'admin' |
   const title = portal === 'admin' ? 'Расчёты с сетями' : 'Прямые оплаты';
   if (!data) return <Page title={title}>{error ? <ErrorNote text={error} /> : <Loading />}</Page>;
   const chart = data.rows.length
-    ? data.rows[0].byDay.map((d, i) => ({ date: d.date.slice(5), received: data.rows.reduce((s, r) => s + (r.byDay[i]?.received ?? 0), 0), charged: data.rows.reduce((s, r) => s + (r.byDay[i]?.charged ?? 0), 0) }))
+    ? data.rows[0].byDay.map((d, i) => ({ date: dayShort(d.date), received: data.rows.reduce((s, r) => s + (r.byDay[i]?.received ?? 0), 0), charged: data.rows.reduce((s, r) => s + (r.byDay[i]?.charged ?? 0), 0) }))
     : [];
 
   return (
@@ -60,7 +60,7 @@ export function DirectSettlement({ portal }: { portal: Extract<Portal, 'admin' |
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chart} margin={{ left: 0, right: 0, top: 4, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke={CHART.grid} vertical={false} />
-                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: CHART.axis }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: CHART.axis }} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={28} />
                   <YAxis tickFormatter={v => money(v as number, false)} tick={{ fontSize: 11, fill: CHART.axis }} axisLine={false} tickLine={false} width={64} />
                   <Tooltip formatter={(v, n) => [money(Number(v ?? 0)), n === 'received' ? 'Поступило' : 'Списано']} />
                   <Bar dataKey="received" fill="#10B981" radius={[3, 3, 0, 0]} />

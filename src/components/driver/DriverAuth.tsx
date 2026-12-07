@@ -313,7 +313,7 @@ export default function DriverAuth() {
         <h1 key={title} className="text-[clamp(28px,8.6vw,36px)] leading-[1.05] font-extrabold tracking-tight pg-reveal">
           <span className="bg-clip-text text-transparent sp4-shimmer" style={{ backgroundImage: 'linear-gradient(100deg, #FFFFFF 0%, #FFFFFF 40%, #DEF88C 50%, #FFFFFF 60%, #FFFFFF 100%)' }}>{title}</span><span className="text-[#C6F432]">.</span>
         </h1>
-        <p className="mt-2 text-sm text-white/60 max-w-[330px]">{sub}</p>
+        <p className="mt-2 text-sm text-white/60 max-w-[330px] text-balance">{sub}</p>
       </div>
 
       {/* The card with the form. No backdrop blur: over the moving photo and sparks the phone had
@@ -596,7 +596,7 @@ function Welcome({ slide, onSlide, onStart, onSignIn, logoHidden = false, leavin
       </div>
 
       <div className={`relative mt-auto px-6 pb-8 ${leaving ? 'sp5-out' : returning ? 'sp5-in' : ''}`} style={returning && !leaving ? { animationDelay: '.38s' } : undefined}>
-        <p key={`t${slide}`} className="text-center text-[15px] text-white/85 leading-snug min-h-[44px] pg-reveal">{s.text}</p>
+        <p key={`t${slide}`} className="text-center text-[15px] text-white/85 leading-snug min-h-[44px] text-balance pg-reveal">{s.text}</p>
         <div className="mt-5 flex justify-center gap-2" role="tablist" aria-label="О Voli">
           {SLIDES.map((_, i) => (
             <button key={i} role="tab" aria-selected={i === slide} aria-label={`Страница ${i + 1}`} onClick={() => onSlide(i)} className={`h-2 rounded-full transition-all ${i === slide ? 'w-6 bg-[#C6F432]' : 'w-2 bg-white/35'}`} />

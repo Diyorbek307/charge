@@ -62,7 +62,7 @@ export default function AdminCommissions() {
                       <span className="text-lg" aria-hidden="true">{o.logo}</span>
                       <span>
                         <span className="block font-semibold text-slate-800">{o.name}</span>
-                        {o.status === 'pending' && <Pill tone="amber">На ревью</Pill>}
+                        {o.status === 'pending' && <Pill tone="amber">На проверке</Pill>}
                       </span>
                     </span>
                   </td>

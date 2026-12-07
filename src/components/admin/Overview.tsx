@@ -84,7 +84,7 @@ export default function AdminOverview({ onNavigate }: { onNavigate: (page: strin
                     </span>
                   </span>
                 ) : (
-                  <Pill tone="amber">На ревью</Pill>
+                  <Pill tone="amber">На проверке</Pill>
                 )}
               </li>
             ))}

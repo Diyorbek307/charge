@@ -122,10 +122,11 @@ export default function DealsScreen({ onSelectStation, onRoute }: { onSelectStat
                 </span>
               </button>
               <div className="mt-3 flex items-center gap-2">
-                <div className="flex-1 min-w-0 flex gap-1.5 overflow-x-auto no-scrollbar">
+                <div className="flex-1 min-w-0 flex gap-1.5 overflow-x-auto no-scrollbar" style={{ maskImage: 'linear-gradient(90deg, #000 85%, transparent)', WebkitMaskImage: 'linear-gradient(90deg, #000 85%, transparent)' }}>
+                  <span className={`shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold ${free ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>{free ? `${free} своб.` : 'занято'}</span>
                   <span className="shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-50 text-xs font-semibold text-slate-700">{`${maxKw} кВт`}</span>
                   {types.map(t => <span key={t} className="shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-50 text-xs font-semibold text-slate-700">{t}</span>)}
-                  <span className={`shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold ${free ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>{free ? `${free} своб.` : 'занято'}</span>
+                  <span className="shrink-0 w-3" aria-hidden />
                 </div>
                 <button onClick={() => onRoute(s)} aria-label={`Маршрут до ${s.name}`} className="shrink-0 h-10 pl-3 pr-3.5 rounded-2xl bg-[#111] text-white text-sm font-semibold inline-flex items-center gap-1.5">
                   <Navigation size={15} className="text-[#C6F432] fill-[#C6F432]" />

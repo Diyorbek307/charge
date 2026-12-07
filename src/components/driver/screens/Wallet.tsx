@@ -162,8 +162,8 @@ export function WalletScreen({ onBack, onRewards }: { onBack: () => void; onRewa
                   <p className="text-sm font-medium text-slate-800 truncate">{tx.label}</p>
                   <p className="text-xs text-slate-400 mt-0.5">{tx.date}</p>
                 </div>
-                <span className={`text-sm font-semibold font-mono shrink-0 ${tx.type === 'topup' ? 'text-emerald-700' : 'text-red-500'}`}>
-                  {tx.type === 'topup' ? '+' : ''}{tx.amount.toLocaleString('ru-RU')} сум
+                <span className={`text-sm font-semibold tabular-nums whitespace-nowrap shrink-0 ${tx.type === 'topup' ? 'text-emerald-700' : 'text-slate-900'}`}>
+                  {tx.amount > 0 ? '+' : '−'}{Math.abs(tx.amount).toLocaleString('ru-RU')} сум
                 </span>
               </div>
             ))}

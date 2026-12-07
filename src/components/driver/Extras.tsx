@@ -122,7 +122,7 @@ export function FinanceScreen({ onBack }: { onBack: () => void }) {
           <div className="flex justify-between text-[11px] text-slate-500 mt-1">
             <span><span className="inline-block w-2 h-2 rounded-full bg-[#8FD61A] mr-1" />{`Быстрая DC ${Math.round(dcShare)}%`}</span>
             <span><span className="inline-block w-2 h-2 rounded-full bg-[#4F6BFF] mr-1" />{`Медленная AC ${Math.round(100 - dcShare)}%`}</span>
-            <span>{`Ночью: ${night}`}</span>
+            <span>{`Ночных зарядок: ${night}`}</span>
           </div>
         </div>
 
@@ -207,7 +207,10 @@ export function LoyaltyScreen({ onBack }: { onBack: () => void }) {
             </div>
             <div className="grid grid-cols-3 gap-2">
               {[100, 500, Math.floor(data.balance / 100) * 100].filter((v, i, a) => v >= 100 && a.indexOf(v) === i).map(p => (
-                <button key={p} disabled={busy || p > data.balance} onClick={() => redeem(p)} className="py-2.5 rounded-xl bg-white border border-slate-100 text-sm font-semibold text-slate-700 disabled:opacity-40">{`${p} → ${sum(p * 10)}`}</button>
+                <button key={p} disabled={busy || p > data.balance} onClick={() => redeem(p)} className="py-2.5 px-1 rounded-xl bg-white border border-slate-100 leading-tight disabled:opacity-40">
+                  <span className="block text-sm font-semibold text-slate-800 tabular-nums">{`${p} ${p % 10 === 1 && p % 100 !== 11 ? 'балл' : [2, 3, 4].includes(p % 10) && ![12, 13, 14].includes(p % 100) ? 'балла' : 'баллов'}`}</span>
+                  <span className="block text-[11px] text-slate-500 mt-0.5 tabular-nums">{`→ ${sum(p * 10)}`}</span>
+                </button>
               ))}
             </div>
             {note && <p className={`text-sm rounded-xl px-3 py-2 ${note.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'}`}>{note.text}</p>}
@@ -304,8 +307,14 @@ export function FamilyScreen({ onBack }: { onBack: () => void }) {
 
         <form className="bg-white rounded-2xl border border-slate-100 p-4 space-y-2" onSubmit={e => { e.preventDefault(); void run(() => actions.inviteFamily(phone.replace(/\s/g, ''), Number(limit)), 'Приглашение отправлено'); }}>
           <p className="text-sm font-semibold text-slate-800 flex items-center gap-1.5"><Users size={15} className="text-sky-500" />Пригласить</p>
-          <input value={phone} onChange={e => setPhone(e.target.value)} inputMode="tel" aria-label="Телефон" placeholder="+998 90 123 45 67" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
-          <input value={limit} onChange={e => setLimit(e.target.value.replace(/\D/g, ''))} inputMode="numeric" aria-label="Лимит в месяц, сум" placeholder="Лимит в месяц, сум" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          <label className="block text-xs text-slate-500">
+            Телефон
+            <input value={phone} onChange={e => setPhone(e.target.value)} inputMode="tel" autoComplete="off" aria-label="Телефон" placeholder="+998 90 123 45 67" className="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800" />
+          </label>
+          <label className="block text-xs text-slate-500">
+            Лимит в месяц, сум
+            <input value={limit ? Number(limit).toLocaleString('ru-RU') : ''} onChange={e => setLimit(e.target.value.replace(/\D/g, ''))} inputMode="numeric" aria-label="Лимит в месяц, сум" placeholder="300 000" className="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800 tabular-nums" />
+          </label>
           <button type="submit" className="w-full py-2.5 rounded-xl bg-sky-500 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"><Plus size={14} />Пригласить</button>
           <p className="text-[11px] text-slate-400">Человек должен быть зарегистрирован в приложении. До 5 членов семьи.</p>
         </form>
@@ -410,13 +419,23 @@ export function HostScreen({ onBack }: { onBack: () => void }) {
                 <button key={k.id} onClick={() => setKind(k.id)} aria-pressed={kind === k.id} className={`py-2 rounded-xl text-[11px] font-semibold flex flex-col items-center gap-1 ${kind === k.id ? 'bg-sky-500 text-white' : 'bg-slate-100 text-slate-600'}`}>{k.icon}{k.label}</button>
               ))}
             </div>
-            {([['name', 'Название, например «Hotel Registan — парковка»'], ['city', 'Город'], ['address', 'Адрес'], ['hours', 'Часы работы']] as const).map(([k, ph]) => (
-              <input key={k} value={form[k]} onChange={e => setForm(f => ({ ...f, [k]: e.target.value }))} placeholder={ph} aria-label={ph} className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            {([['name', 'Название', 'Например, «Hotel Registan — парковка»'], ['city', 'Город', 'Ташкент'], ['address', 'Адрес', 'Улица и дом'], ['hours', 'Часы работы', '24/7 или 9:00–22:00']] as const).map(([k, label, ph]) => (
+              <label key={k} className="block text-xs text-slate-500">
+                {label}
+                <input value={form[k]} onChange={e => setForm(f => ({ ...f, [k]: e.target.value }))} aria-label={label} placeholder={ph} className="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-800" />
+              </label>
             ))}
+            <p className="text-xs text-slate-500 -mb-2">Координаты — кнопка справа возьмёт ваше место</p>
             <div className="flex gap-1.5">
               <input value={form.lat} onChange={e => setForm(f => ({ ...f, lat: e.target.value }))} placeholder="Широта" aria-label="Широта" inputMode="decimal" className="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
               <input value={form.lng} onChange={e => setForm(f => ({ ...f, lng: e.target.value }))} placeholder="Долгота" aria-label="Долгота" inputMode="decimal" className="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
               <button onClick={here} aria-label="Моё местоположение" className="px-3 rounded-xl bg-slate-100 text-slate-600"><LocateFixed size={16} /></button>
+            </div>
+            <div className="flex gap-1.5 text-xs text-slate-500 -mb-2" aria-hidden>
+              <span className="flex-1">Разъём</span>
+              <span className="w-16">кВт</span>
+              <span className="w-20">сум/кВт·ч</span>
+              {ports.length > 1 && <span className="w-[30px]" />}
             </div>
             {ports.map((p, i) => (
               <div key={i} className="flex gap-1.5 items-center">

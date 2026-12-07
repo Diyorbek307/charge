@@ -83,7 +83,7 @@ export function BookingScreen({ station, onBack, onConfirm }: { station: Station
                 </div>
                 <div className="flex-1 text-left">
                   <p className="text-sm font-medium text-slate-800">{c.type}</p>
-                  <p className="text-xs text-slate-400">{c.power} кВт · {c.price.toLocaleString()} сум/кВт·ч</p>
+                  <p className="text-xs text-slate-400">{c.power} кВт · {c.price.toLocaleString('ru-RU')} сум/кВт·ч</p>
                 </div>
                 {connector === i && <div className="w-5 h-5 bg-sky-500 rounded-full flex items-center justify-center pg-pop">
                   <CheckCircle size={12} className="text-white" />
@@ -114,7 +114,7 @@ export function BookingScreen({ station, onBack, onConfirm }: { station: Station
         <div className="bg-white rounded-2xl border border-slate-100 p-4">
           <div className="flex items-center justify-between mb-3">
             <p className="text-xs font-semibold text-slate-500">ДЛИТЕЛЬНОСТЬ</p>
-            <p className="text-sm font-bold text-slate-900 mono">{duration} мин</p>
+            <p className="text-sm font-bold text-slate-900 tabular-nums">{duration} мин</p>
           </div>
           <div className="flex items-center gap-3">
             <button onClick={() => setDuration(d => Math.max(15, d - 15))} aria-label="Меньше на 15 минут" disabled={duration <= 15}
@@ -152,7 +152,7 @@ export function BookingScreen({ station, onBack, onConfirm }: { station: Station
             ))}
             <div className="border-t border-sky-200 pt-2 flex justify-between">
               <span className="font-semibold text-sky-800">Прогноз зарядки</span>
-              <span className="font-bold text-sky-900 mono">~{estimatedCost.toLocaleString()} сум</span>
+              <span className="font-bold text-sky-900 tabular-nums">~{estimatedCost.toLocaleString('ru-RU')} сум</span>
             </div>
           </div>
         </div>

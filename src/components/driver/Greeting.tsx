@@ -4,6 +4,7 @@ import { useSync } from '../../lib/sync';
 import { useLiveStations } from '../../lib/live';
 import { greeted } from '../../lib/greeting';
 import { useTopBar } from '../../lib/topBar';
+import { kwh } from '../../lib/analytics';
 
 const partOfDay = () => {
   const h = new Date(Date.now() + 5 * 3600_000).getUTCHours(); // Tashkent
@@ -42,7 +43,7 @@ export default function Greeting({ onDone }: { onDone: () => void }) {
   const free = stations.reduce((n, st) => n + st.connectors.filter(c => c.status === 'available').length, 0);
   const tiles = [
     { icon: <Wallet size={15} />, value: sum(balance), label: 'на кошельке' },
-    { icon: <Zap size={15} />, value: last ? `${last.energy} кВт·ч` : '—', label: last ? 'последняя зарядка' : 'зарядок пока нет' },
+    { icon: <Zap size={15} />, value: last ? kwh(last.energy) : '—', label: last ? 'последняя зарядка' : 'зарядок пока нет' },
     { icon: <MapPin size={15} />, value: String(free), label: 'разъёмов свободно' },
   ];
 

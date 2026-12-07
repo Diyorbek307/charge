@@ -116,7 +116,8 @@ export function translatePhrase(raw: string): string | null {
   if (hit === null) return null;
   const lead = raw.match(/^\s*/)![0];
   const trail = raw.match(/\s*$/)![0];
-  return lead + hit + trail;
+  // Matching flattens the no-break spaces of "389 759 сум"; put them back so a number never splits across lines.
+  return lead + hit.replace(/(\d) (?=\d{3}(?!\d))/g, '$1 ') + trail;
 }
 
 function skipped(el: Element | null) {

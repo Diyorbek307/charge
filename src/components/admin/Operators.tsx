@@ -11,7 +11,7 @@ import { OperatorSetup } from './OperatorSetup';
 
 const STATUS = {
   active: { tone: 'green' as const, label: 'Активен' },
-  pending: { tone: 'amber' as const, label: 'На ревью' },
+  pending: { tone: 'amber' as const, label: 'На проверке' },
   suspended: { tone: 'red' as const, label: 'Приостановлен' },
 };
 

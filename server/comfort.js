@@ -3,7 +3,7 @@ import { db } from './db.js';
 import { api, requireAuth, emit } from './api.js';
 import { demoEnergy } from './history.js';
 import { notifyTeam } from './mail.js';
-import { aiAnswering, onDriverMessage } from './aiSupport.js';
+import { aiAnswering, onDriverMessage, preview } from './aiSupport.js';
 
 /**
  * Small things that make the app easier every day:
@@ -258,6 +258,6 @@ api.post('/admin/support/:id', requireAuth('admin'), (req, res) => {
   t.needsHuman = false;
   t.aiHoldUntil = new Date(Date.now() + 12 * 3600_000).toISOString();
   db.save();
-  emit({ type: 'support.message', portal: 'admin', actor: 'Поддержка', message: `Ответ поддержки: ${r.message.text.slice(0, 80) || 'фото'}`, entity: t.id, payload: { userId: t.userId, from: 'support' } });
+  emit({ type: 'support.message', portal: 'admin', actor: 'Поддержка', message: `Ответ поддержки: ${preview(r.message.text) || 'фото'}`, entity: t.id, payload: { userId: t.userId, from: 'support' } });
   res.json(publicThread(t));
 });

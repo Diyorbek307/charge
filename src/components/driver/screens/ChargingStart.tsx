@@ -218,7 +218,7 @@ export function ChargingStartScreen({ station, preferConnector, onBack, onConfir
                   </div>
                   <span className="text-right">
                     {((promo && !partnerNet) || plusOn || tariffK < 1) && <span className="block text-[11px] text-slate-400 line-through tabular-nums">{c.price.toLocaleString('ru-RU')}</span>}
-                    <span className="block text-sm font-bold mono text-slate-700">{`${Math.round(priceNow(c.price, tariffK, partnerNet ? undefined : promo?.percent) * plusK).toLocaleString('ru-RU')} сум/кВт·ч`}</span>
+                    <span className="block text-sm font-bold tabular-nums text-slate-700">{`${Math.round(priceNow(c.price, tariffK, partnerNet ? undefined : promo?.percent) * plusK).toLocaleString('ru-RU')} сум/кВт·ч`}</span>
                     {plusOn && <span className="block text-[10px] font-bold text-[#3D6B00]">{`Plus −${state?.plus?.discount ?? 5}%`}</span>}
                   </span>
                 </button>
@@ -241,7 +241,7 @@ export function ChargingStartScreen({ station, preferConnector, onBack, onConfir
               <>
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs text-slate-500">{`Сейчас ≈ ${currentBattery}%`}</span>
-                  <span className={`text-sm font-bold mono ${targetPct >= 80 ? 'text-emerald-700' : 'text-sky-600'}`}>{targetPct}%</span>
+                  <span className={`text-sm font-bold tabular-nums ${targetPct >= 80 ? 'text-emerald-700' : 'text-sky-600'}`}>{targetPct}%</span>
                 </div>
                 <input type="range" min={minPct} max={100} step={5} value={targetPct} aria-label="Зарядить до, %"
                   onChange={e => setTargetPct(Number(e.target.value))}
@@ -268,7 +268,7 @@ export function ChargingStartScreen({ station, preferConnector, onBack, onConfir
                 { label: 'Время', value: `~${estMinutes} мин` },
               ].map(s => (
                 <div key={s.label} className="bg-sky-50 rounded-xl py-2 px-1 transition-all">
-                  <p className="text-sm font-bold mono text-sky-700">{s.value}</p>
+                  <p className="text-sm font-bold tabular-nums text-sky-700">{s.value}</p>
                   <p className="text-xs text-sky-500">{s.label}</p>
                 </div>
               ))}

@@ -16,7 +16,7 @@
 }
 .vi.is-full::before { opacity: 1; }
 
-.vi-stage { display: grid; justify-items: center; width: min(560px, calc(100vw - 32px)); }
+.vi-stage { display: grid; grid-template-columns: 100%; justify-items: center; width: min(560px, calc(100vw - 56px)); }
 
 /* The mark: the dark stroke draws itself, the yellow blade slides in. */
 .vi-logo { width: 96px; height: auto; margin-bottom: 44px; opacity: 0; transform: translate(10px, 10px); animation: vi-blade 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s forwards; }

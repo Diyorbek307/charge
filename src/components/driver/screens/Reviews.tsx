@@ -90,7 +90,7 @@ export function ReportScreen({ station: given, onBack }: { station: Station | nu
         <p className="text-sm text-slate-500 mb-6 leading-relaxed">Мы передали информацию оператору станции. Как правило, проблемы устраняются в течение 24 часов.</p>
         <div className="w-full bg-sky-50 border border-sky-100 rounded-2xl p-4 text-left">
           <p className="text-xs font-semibold text-sky-700 mb-2">НОМЕР ЗАЯВКИ</p>
-          <p className="text-lg font-bold text-sky-800 mono">{sent}</p>
+          <p className="text-lg font-bold text-sky-800 tabular-nums">{sent}</p>
           <p className="text-xs text-sky-600 mt-1">Вы получите уведомление после устранения</p>
         </div>
         <button onClick={onBack} className="mt-6 w-full bg-sky-500 text-white rounded-2xl py-3.5 font-semibold text-base">Закрыть</button>

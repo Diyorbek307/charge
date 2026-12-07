@@ -7,7 +7,7 @@ import OperatorCustomers from './operator/Customers';
 import OperatorIntegration from './operator/Integration';
 import SupportChat from './driver/SupportChat';
 import AdminSessions from './admin/Sessions';
-import { plural } from '../lib/analytics';
+import { kwh, plural } from '../lib/analytics';
 import {
   LayoutDashboard, MapPin, DollarSign, BarChart2, Settings, LogOut, ArrowLeft, Activity, CheckCircle,
   Link, Bell, Users, Menu, AlertTriangle, AlertCircle, Info, Landmark,
@@ -274,7 +274,7 @@ function StationDetailPage({ stationId, onBack }: { stationId: string; onBack: (
                   return (
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs text-slate-500">{run ? `${run.user} · ${Math.round(hours * 60)} мин · ${run.energy} кВт·ч` : 'Идёт зарядка'}</span>
+                        <span className="text-xs text-slate-500">{run ? `${run.user} · ${Math.round(hours * 60)} мин · ${kwh(run.energy)}` : 'Идёт зарядка'}</span>
                         <span className="text-sm font-bold text-sky-600 mono">≈ {avgKw.toFixed(0)} кВт</span>
                       </div>
                       <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
@@ -288,7 +288,7 @@ function StationDetailPage({ stationId, onBack }: { stationId: string; onBack: (
               </div>
               <div className="text-right">
                 <span className={`text-xs px-2.5 py-1 rounded-full ${statusBgs[c.status]}`}>{statusLabels[c.status]}</span>
-                <p className="text-xs text-slate-400 mt-1 mono">{c.price.toLocaleString()} сум/кВт·ч</p>
+                <p className="text-xs text-slate-400 mt-1 mono">{c.price.toLocaleString('ru-RU')} сум/кВт·ч</p>
               </div>
               <div className="flex gap-1.5">
                 <button
@@ -327,7 +327,7 @@ function StationDetailPage({ stationId, onBack }: { stationId: string; onBack: (
               <span className="text-xs text-sky-600 mono w-20">{sess.id}</span>
               <span className="text-slate-700 flex-1 min-w-24">{sess.user}</span>
               <span className="text-xs text-slate-400">{new Date(sess.start).toLocaleString('ru-RU', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
-              <span className="text-xs text-slate-500">{sess.connector} · {sess.energy} кВт·ч</span>
+              <span className="text-xs text-slate-500">{sess.connector} · {kwh(sess.energy)}</span>
               <span className="font-medium mono text-slate-800">{sess.status === 'failed' ? '—' : `${sess.cost.toLocaleString('ru-RU')} сум`}</span>
               <span className={`text-xs px-2 py-0.5 rounded-full ${statusBg[sess.status]}`}>{statusLabel[sess.status]}</span>
             </div>
@@ -356,7 +356,7 @@ function HelpPage({ onNavigate }: { onNavigate: (page: string) => void }) {
 
   return (
     <div className="p-4 md:p-6 pb-28 space-y-5 overflow-y-auto h-full">
-      <div className="pl-12 md:pl-0">
+      <div className="pt-11 md:pt-0">
         <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Помощь</h1>
         <p className="text-sm text-slate-400 mt-0.5">Частые вопросы и связь с командой платформы</p>
       </div>
@@ -476,7 +476,7 @@ function AlertsPage() {
   return (
     <div className="h-full overflow-y-auto p-4 sm:p-6 space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 flex-wrap pl-12 md:pl-0">
+      <div className="flex items-center justify-between gap-3 flex-wrap pt-11 md:pt-0">
         <div>
           <h1 className="text-xl font-bold text-slate-800">{t('page.alerts')}</h1>
           <p className="text-sm text-slate-500 mt-0.5">{alertsData.length} {plural(alertsData.length, ['оповещение', 'оповещения', 'оповещений'])} всего</p>

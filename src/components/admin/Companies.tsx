@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Briefcase, Copy, Mail, Plus, Wallet, X } from 'lucide-react';
 import { useSync } from '../../lib/sync';
 import type { Company } from '../../lib/api';
-import { money, num, dateTime } from '../../lib/analytics';
+import { money, num, dateTime, plural } from '../../lib/analytics';
 import { Page, Card, Kpi, Loading, ErrorNote, Pill, Empty } from './ui';
 
 type Link = { company: string; link: string; mail: { sent: boolean; error?: string } };
@@ -136,7 +136,11 @@ export default function AdminCompanies() {
                   <span className="w-10 h-10 rounded-xl bg-slate-100 grid place-items-center text-slate-600 shrink-0"><Briefcase size={18} /></span>
                   <div className="flex-1 min-w-[220px]">
                     <p className="font-semibold text-slate-900 flex items-center gap-2">{c.name}{c.demo && <Pill tone="slate">демо</Pill>}</p>
-                    <p className="text-xs text-slate-500">{`${c.inn ? `ИНН ${c.inn} · ` : ''}с ${dateTime(c.createdAt)} · ${c.employees} сотрудн. · в этом месяце ${money(c.monthSpend)}, ${num(c.monthKwh)} кВт·ч`}</p>
+                    <p className="text-xs text-slate-500">
+                      {[c.inn ? `ИНН ${c.inn}` : '', `с ${dateTime(c.createdAt)}`, `${c.employees} ${plural(c.employees, ['сотрудник', 'сотрудника', 'сотрудников'])}`, `в этом месяце ${money(c.monthSpend)} · ${num(c.monthKwh)} кВт·ч`]
+                        .filter(Boolean)
+                        .map((t, i) => <span key={i}>{i > 0 && ' · '}{t}</span>)}
+                    </p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       {c.managers.map(m => (
                         <span key={m.id} className="text-xs text-slate-600 bg-slate-50 rounded-lg px-2 py-1">

@@ -61,7 +61,8 @@ export default function AccountSettings({ portal, children }: { portal: Portal; 
         <Card title={<span className="flex items-center gap-2"><KeyRound size={15} className="text-sky-500" />Пароль</span>}>
           <div className="space-y-2.5">
             <input type="password" autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} placeholder="Текущий пароль" aria-label="Текущий пароль" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-sky-400" />
-            <input type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} placeholder="Новый пароль — от 8 символов, буквы и цифры" aria-label="Новый пароль" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-sky-400" />
+            <input type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} placeholder="Новый пароль" aria-label="Новый пароль" aria-describedby="pw-rule" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-sky-400" />
+            <p id="pw-rule" className="text-[11px] text-slate-400 -mt-1.5 px-1">От 8 символов, буквы и цифры</p>
             <button
               disabled={!current || !next || busy}
               onClick={() => run(async () => { await actions.changePassword(portal, current, next); setCurrent(''); setNext(''); return 'Пароль изменён. На других устройствах нужно войти заново.'; })}

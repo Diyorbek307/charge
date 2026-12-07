@@ -197,6 +197,10 @@ export function moneyIn(lang: 'ru' | 'en' | 'uz', n: number) {
   return out;
 }
 
+/** 1.5 → "1,5": energy as Russian text, up to two decimals. */
+export const kwhNum = (n: number) => (Number(n) || 0).toLocaleString(ru, { maximumFractionDigits: 2 });
+export const kwh = (n: number) => `${kwhNum(n)} кВт·ч`;
+
 export const num = (n: number, digits = 0) => n.toLocaleString(ru, { maximumFractionDigits: digits, minimumFractionDigits: digits });
 
 /** "+12,4%" / "−3,1%" / "" when there is nothing to compare with. */

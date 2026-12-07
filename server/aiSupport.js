@@ -165,27 +165,37 @@ async function askClaude(messages, userId) {
   return { agent: out.agent, reply: String(out.reply ?? '').trim(), handoff: !!out.handoff, reason: String(out.reason ?? '') };
 }
 
+/** The start of a chat message for a notification line, cut at a word, not inside one. */
+export function preview(text, max = 80) {
+  const t = String(text ?? '').trim();
+  if (t.length <= max) return t;
+  return t.slice(0, max).replace(/\s+\S*$/, '').replace(/[\s,.;:—–-]+$/, '') + '…';
+}
+
 /** The basic mode, without Claude: the most common questions, everything else to a person. */
 const BASIC = [
-  { agent: 'charging', words: ['не начина', 'не запуска', 'не заряж', 'ошибка зарядк', 'прервал', 'остановил', 'zaryad'], reply: 'Проверьте, что кабель плотно вставлен в машину и в станцию, затем нажмите «Начать зарядку» ещё раз или выберите другой разъём. Если зарядка не началась, деньги не списываются. Не помогло — напишите название станции, я передам специалисту.' },
+  { agent: 'charging', words: ['не начина', 'не запуска', 'не заряж', 'ошибка зарядк', 'прервал', 'остановил', 'zaryad', 'quvvatla', "won't start", 'not charging', 'stopped charging'], reply: 'Проверьте, что кабель плотно вставлен в машину и в станцию, затем нажмите «Начать зарядку» ещё раз или выберите другой разъём. Если зарядка не началась, деньги не списываются. Не помогло — напишите название станции, я передам специалисту.' },
   { agent: 'charging', words: ['qr', 'куар', 'код на станц'], reply: 'Откройте карту и нажмите кнопку QR внизу, наведите камеру на код на станции — откроется нужный разъём. Если код не читается, выберите станцию на карте вручную.' },
-  { agent: 'charging', words: ['занят', 'очеред', 'брон'], reply: 'Если все разъёмы заняты, на странице станции нажмите «Встать в очередь» — приложение сообщит, когда разъём освободится. Свободную станцию можно забронировать на несколько минут.' },
-  { agent: 'payments', words: ['пополн', 'payme', 'click', 'кошел', 'баланс'], reply: 'Пополнить кошелёк: Профиль → Кошелёк → Пополнить, через Payme или Click. Деньги приходят сразу после оплаты.' },
-  { agent: 'payments', words: ['бонус', 'наград', 'приведи', 'друг', 'реферал'], reply: 'Бонусы тратятся только на зарядку и действуют ограниченное время — всё видно в Профиль → Награды и бонусы. Свой код для друзей — в Профиль → Приведи друга.' },
-  { agent: 'payments', words: ['скидк', 'акци', 'plus', 'плюс'], reply: 'Все скидки — в разделе «Скидки» и значком «%» на карте; скидка применяется сама при старте зарядки. Voli Plus даёт скидку на каждую зарядку: Профиль → Voli Plus.' },
-  { agent: 'account', words: ['пароль', 'войти', 'вход', 'логин'], reply: 'На экране входа нажмите «Забыли пароль?» — придёт SMS с кодом, после него задайте новый пароль. Никому не сообщайте код из SMS.' },
-  { agent: 'account', words: ['уведомлен', 'язык', 'til', 'настройк'], reply: 'Уведомления и язык меняются в Профиль → Настройки.' },
+  { agent: 'charging', words: ['занят', 'очеред', 'брон', 'band', 'navbat', 'bron', 'busy', 'queue', 'occupied'], reply: 'Если все разъёмы заняты, на странице станции нажмите «Встать в очередь» — приложение сообщит, когда разъём освободится. Свободную станцию можно забронировать на несколько минут.' },
+  { agent: 'payments', words: ['пополн', 'payme', 'click', 'кошел', 'баланс', "to'ldir", 'hamyon', 'balans', 'top up', 'top-up', 'wallet', 'balance'], reply: 'Пополнить кошелёк: Профиль → Кошелёк → Пополнить, через Payme или Click. Деньги приходят сразу после оплаты.' },
+  { agent: 'payments', words: ['бонус', 'наград', 'приведи', 'друг', 'реферал', 'bonus', 'ball', 'mukofot', 'taklif', 'referral', 'friend', 'reward'], reply: 'Бонусы тратятся только на зарядку и действуют ограниченное время — всё видно в Профиль → Награды и бонусы. Свой код для друзей — в Профиль → Приведи друга.' },
+  { agent: 'payments', words: ['скидк', 'акци', 'plus', 'плюс', 'chegirma', 'aksiya', 'discount', 'promo'], reply: 'Все скидки — в разделе «Скидки» и значком «%» на карте; скидка применяется сама при старте зарядки. Voli Plus даёт скидку на каждую зарядку: Профиль → Voli Plus.' },
+  { agent: 'account', words: ['пароль', 'войти', 'вход', 'логин', 'parol', 'kirish', 'kira olmay', 'password', 'sign in', 'log in', 'login'], reply: 'На экране входа нажмите «Забыли пароль?» — придёт SMS с кодом, после него задайте новый пароль. Никому не сообщайте код из SMS.' },
+  { agent: 'account', words: ['уведомлен', 'язык', 'настройк', 'tilni', 'tilini', 'bildirishnoma', 'sozlama', 'language', 'notification', 'settings'], reply: 'Уведомления и язык меняются в Профиль → Настройки.' },
 ];
-const HANDOFF_WORDS = ['верн', 'возврат', 'компенс', 'списал', 'дважды', 'жалоб', 'удал', 'человек', 'оператор', 'специалист', 'авари', 'пожар', 'дтп', 'опасн'];
+const DANGER_WORDS = ['авари', 'пожар', 'дтп', 'опасн', 'avariya', "yong'in", 'xavfli', 'accident', 'fire', 'danger'];
+const REFUND = /верн|возврат|компенс|списал|дважды|qaytar|ikki marta|refund|compens|twice/;
+const HANDOFF_WORDS = ['верн', 'возврат', 'компенс', 'списал', 'дважды', 'жалоб', 'удал', 'человек', 'оператор', 'специалист', 'qaytar', 'ikki marta', 'shikoyat', "o'chir", 'operator', 'mutaxassis', 'refund', 'twice', 'complain', 'delete', 'human', 'specialist', ...DANGER_WORDS];
 
 function askBasic(messages) {
   const last = [...messages].reverse().find(m => m.from === 'user');
-  const q = (last?.text ?? '').toLowerCase();
+  // Uzbek is typed with any of four apostrophes: o‘, o’, oʻ, o' — the words above use the plain one.
+  const q = (last?.text ?? '').toLowerCase().replace(/[‘’ʻʼ`]/g, "'");
   const on = new Set(agentsOn().map(a => a.id));
-  const danger = ['авари', 'пожар', 'дтп', 'опасн'].some(w => q.includes(w));
+  const danger = DANGER_WORDS.some(w => q.includes(w));
   if (!q || HANDOFF_WORDS.some(w => q.includes(w))) {
     return {
-      agent: on.has('payments') && /верн|возврат|компенс|списал|дважды/.test(q) ? 'payments' : [...on][0],
+      agent: on.has('payments') && REFUND.test(q) ? 'payments' : [...on][0],
       reply: danger
         ? 'Если есть угроза жизни — звоните 101 (пожарная), 103 (скорая), 102 (полиция) и нажмите SOS в приложении. Я уже передал ваше сообщение специалисту.'
         : 'Передал ваш вопрос специалисту — он ответит здесь в ближайшее время.',
@@ -265,7 +275,7 @@ async function answerThread(thread) {
     thread.unreadAdmin = 0;
   }
   db.save();
-  emit({ type: 'support.message', portal: 'system', actor: r.agentName, message: `${r.agentName}: ${m.text.slice(0, 80)}`, entity: thread.id, payload: { userId: thread.userId, from: 'ai', handoff: r.handoff } });
+  emit({ type: 'support.message', portal: 'system', actor: r.agentName, message: `${r.agentName}: ${preview(m.text)}`, entity: thread.id, payload: { userId: thread.userId, from: 'ai', handoff: r.handoff } });
 }
 
 // ---------------------------------------------------------------------------

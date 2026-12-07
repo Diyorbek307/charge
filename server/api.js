@@ -1980,7 +1980,7 @@ export function completeSession(session, actor, { energyKwh = null, simulated = 
     type: 'session.stop',
     portal: actor.portal,
     actor: actor.name,
-    message: `Зарядка завершена · ${session.stationName} · ${energy} кВт·ч · ${cost.toLocaleString('ru-RU')} сум`,
+    message: `Зарядка завершена · ${session.stationName} · ${energy.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} кВт·ч · ${cost.toLocaleString('ru-RU')} сум`,
     entity: session.id,
     payload: { transactionId: transaction.id, operatorId: session.operatorId, energy, cost, ...(simulated ? { simulated: true } : {}) },
   });

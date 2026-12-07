@@ -178,7 +178,7 @@ export function AddCarScreen({ onBack, onSave }: { onBack: () => void; onSave: (
         <div className="bg-white rounded-2xl border border-slate-100 p-4">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-semibold text-slate-500">ГОД ВЫПУСКА</p>
-            <span className="text-sm font-bold text-slate-900 mono">{year}</span>
+            <span className="text-sm font-bold text-slate-900 tabular-nums">{year}</span>
           </div>
           <input type="range" min="2015" max={maxYear} value={year} onChange={e => setYear(Number(e.target.value))} aria-label="Год выпуска"
             className="w-full accent-sky-500" />
@@ -189,7 +189,7 @@ export function AddCarScreen({ onBack, onSave }: { onBack: () => void; onSave: (
         <div className="bg-white rounded-2xl border border-slate-100 p-4">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-semibold text-slate-500">ЁМКОСТЬ БАТАРЕИ</p>
-            <span className="text-sm font-bold text-slate-900 mono">{battery} кВт·ч</span>
+            <span className="text-sm font-bold text-slate-900 tabular-nums">{battery} кВт·ч</span>
           </div>
           <input type="range" min="20" max="120" step="5" value={battery} onChange={e => setBattery(Number(e.target.value))} aria-label="Ёмкость батареи, кВт·ч"
             className="w-full accent-sky-500" />
@@ -219,7 +219,7 @@ export function AddCarScreen({ onBack, onSave }: { onBack: () => void; onSave: (
         <div className="bg-white rounded-2xl border border-slate-100 p-4">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-semibold text-slate-500">МАКС. МОЩНОСТЬ ЗАРЯДКИ</p>
-            <span className="text-sm font-bold text-slate-900 mono">{maxKw} кВт</span>
+            <span className="text-sm font-bold text-slate-900 tabular-nums">{maxKw} кВт</span>
           </div>
           <input type="range" min="3" max={selectedPort?.maxKw || 150} step="1" value={maxKw} onChange={e => setMaxKw(Number(e.target.value))} aria-label="Макс. мощность зарядки, кВт"
             className="w-full accent-sky-500" />
@@ -228,7 +228,7 @@ export function AddCarScreen({ onBack, onSave }: { onBack: () => void; onSave: (
         <div className="bg-white rounded-2xl border border-slate-100 p-4">
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-semibold text-slate-500">ЛИМИТ ЗАРЯДА</p>
-            <span className="text-sm font-bold text-slate-900 mono">{chargeLimit}%</span>
+            <span className="text-sm font-bold text-slate-900 tabular-nums">{chargeLimit}%</span>
           </div>
           <input type="range" min="50" max="100" step="5" value={chargeLimit} onChange={e => setChargeLimit(Number(e.target.value))} aria-label="Лимит заряда, %" className="w-full accent-sky-500" />
           <p className="text-xs text-slate-400 mt-1">{`Запас хода при ${chargeLimit}% ≈ ${Math.round((battery * chargeLimit) / 100 / 0.18)} км. До 80% быстрее и бережнее для батареи.`}</p>

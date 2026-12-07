@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BatteryCharging, CheckCircle, Clock, MapPin } from 'lucide-react';
 import { LogoMark } from '../landing/Logo';
 import { API_ORIGIN } from '../lib/site';
+import { kwh } from '../lib/analytics';
 
 interface Shared {
   status: 'active' | 'completed' | 'failed';
@@ -69,7 +70,7 @@ export default function SharePage({ token }: { token: string }) {
                 <div className="h-3 rounded-full bg-slate-100 overflow-hidden">
                   <div className="h-full bg-[#C6F432] transition-all" style={{ width: `${data.progress}%` }} />
                 </div>
-                <p className="text-xs text-slate-500 mt-1">{`${data.progress}% от цели · ${data.energy} кВт·ч`}</p>
+                <p className="text-xs text-slate-500 mt-1">{`${data.progress}% от цели · ${kwh(data.energy)}`}</p>
               </div>
             )}
             {data.readyAt && data.status === 'active' && (

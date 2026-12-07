@@ -292,7 +292,8 @@ export function SecurityScreen({ onBack }: { onBack: () => void }) {
         <div className="bg-white rounded-2xl border border-slate-100 p-4 space-y-3">
           <p className="text-sm font-semibold text-slate-800 flex items-center gap-2"><KeyRound size={15} className="text-sky-500" />Сменить пароль</p>
           <input type="password" autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} placeholder="Текущий пароль" aria-label="Текущий пароль" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-sky-400" />
-          <input type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} placeholder="Новый пароль — от 8 символов, буквы и цифры" aria-label="Новый пароль" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-sky-400" />
+          <input type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} placeholder="Новый пароль" aria-label="Новый пароль" aria-describedby="pw-rule" className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-sky-400" />
+          <p id="pw-rule" className="text-[11px] text-slate-400 -mt-1.5 px-1">От 8 символов, буквы и цифры</p>
           <button onClick={changePassword} disabled={!current || !next || busy === 'pw'} className="w-full py-2.5 rounded-xl bg-sky-500 text-white text-sm font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-2">
             {busy === 'pw' && <LoaderCircle size={14} className="animate-spin" />}Сохранить пароль
           </button>

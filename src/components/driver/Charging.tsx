@@ -7,6 +7,7 @@ import WhileCharging from './WhileCharging';
 import { PrizeProgress } from './Prizes';
 import { startLiveActivity, endLiveActivity } from '../../lib/liveActivity';
 import { useTopBar } from '../../lib/topBar';
+import { kwh, kwhNum } from '../../lib/analytics';
 
 /** Mirrors server/history.js: what a car really draws — DC tapers, AC is capped by the onboard charger. */
 const effectiveKw = (power: number) => (power >= 50 ? power * 0.6 : Math.min(power, 11) * 0.95);
@@ -288,7 +289,7 @@ export function ChargingDoneScreen({ session, onClose, onRewards }: { session: S
     ['Дата', day(session.start)],
     ['Начало — конец', `${clock(session.start)} — ${clock(session.end)}`],
     ['Длительность', `${minutes} мин`],
-    ['Энергия', `${session.energy} кВт·ч`],
+    ['Энергия', kwh(session.energy)],
     ['Цена', `${(session.price ?? 0).toLocaleString('ru-RU')} сум/кВт·ч${band ? ` (${band})` : ''}`],
     ...(session.promo ? [['Скидка сети', `−${session.promo.percent}% · ${session.promo.title}`] as [string, string]] : []),
     ...(session.bonusUsed ? [['Бонусом Voli', `−${sum(session.bonusUsed)}`] as [string, string], ['С кошелька', sum(session.cost - session.bonusUsed)] as [string, string]] : []),
@@ -314,7 +315,7 @@ export function ChargingDoneScreen({ session, onClose, onRewards }: { session: S
         <p className="text-white/60 text-sm mt-0.5">{session.stationName}</p>
         <div className="grid grid-cols-3 gap-2 mt-5">
           {[
-            { value: String(session.energy), unit: ' кВт·ч', label: 'заряжено' },
+            { value: kwhNum(session.energy), unit: ' кВт·ч', label: 'заряжено' },
             { value: Math.round(session.cost).toLocaleString('ru-RU'), unit: ' сум', label: 'списано' },
             { value: String(minutes), unit: ' мин', label: 'время' },
           ].map(s => (

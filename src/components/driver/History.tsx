@@ -4,7 +4,7 @@ import { Clock, Zap, ChevronDown, Download, Moon, Building2, Wallet, ScanFace, C
 import type { Session } from '../../lib/api';
 import { useSync } from '../../lib/sync';
 import { exportPdf, exportCsv } from '../../lib/export';
-import { plural } from '../../lib/analytics';
+import { kwh, plural } from '../../lib/analytics';
 import MonthRecap from './MonthRecap';
 
 type Period = 'week' | 'month' | 'all';
@@ -50,7 +50,7 @@ export default function HistoryScreen({ onBack }: { onBack?: () => void } = {}) 
     ['Разъём', s.connector],
     ['Начало', when(s.start)],
     ['Длительность', `${minutesOf(s)} мин`],
-    ['Энергия', `${s.energy} кВт·ч`],
+    ['Энергия', kwh(s.energy)],
     ['Цена', `${(s.price ?? 0).toLocaleString('ru-RU')} сум/кВт·ч${band(s.multiplier) ? ` (${band(s.multiplier)})` : ''}`],
     ['Оплата', s.corporate ? 'Корпоративный счёт' : s.credit ? 'В долг' : s.familyOwner ? 'Семейный кошелёк' : s.direct ? `Баланс сети ${s.operator}` : 'Кошелёк'],
     ...(s.bonusUsed ? [['Бонусом Voli', `−${sum(s.bonusUsed)}`] as [string, string]] : []),
@@ -156,7 +156,7 @@ export default function HistoryScreen({ onBack }: { onBack?: () => void } = {}) 
                 </div>
                 <div className="flex items-center gap-3 text-xs text-slate-500">
                   <span className="flex items-center gap-1"><Clock size={11} />{`${minutesOf(s)} мин`}</span>
-                  <span className="flex items-center gap-1"><Zap size={11} />{`${s.energy} кВт·ч`}</span>
+                  <span className="flex items-center gap-1"><Zap size={11} />{kwh(s.energy)}</span>
                   <span className="px-1.5 py-0.5 bg-sky-50 text-sky-600 rounded-md">{s.connector}</span>
                   {s.multiplier === 0.7 && <span className="flex items-center gap-1 text-emerald-600"><Moon size={11} />ночь</span>}
                   <ChevronDown size={13} className={`ml-auto text-slate-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />

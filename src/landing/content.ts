@@ -286,7 +286,7 @@ const ru = {
     meta: 'Voli — все зарядные станции Узбекистана в одном приложении: карта всех сетей, цена до старта, запуск по QR-коду, оплата через Payme, Click, Uzum и Humo.',
   },
   facts: [
-    { n: '×0,7', t: 'ночью, с 23:00 до 07:00' },
+    { n: '×0,7', t: 'ночью, с 23:00 до 07:00' },
     { n: '0 сум', t: 'за регистрацию — платите только за зарядку' },
     { n: '50 сум', t: 'бонусом с каждого кВт·ч на первых 5 зарядках после пополнения' },
     { n: '14 дней', t: 'на оплату зарядки в долг, без процентов' },
@@ -727,7 +727,7 @@ const uz: LandingCopy = {
     meta: 'Voli — O‘zbekistondagi barcha zaryadlash stansiyalari bitta ilovada: barcha tarmoqlar xaritasi, boshlashdan oldin narx, QR kod orqali boshlash, Payme, Click, Uzum va Humo orqali to‘lov.',
   },
   facts: [
-    { n: '×0,7', t: 'tunda, 23:00 dan 07:00 gacha' },
+    { n: '×0,7', t: 'tunda, 23:00 dan 07:00 gacha' },
     { n: '0 so‘m', t: 'ro‘yxatdan o‘tish uchun — faqat zaryadlash uchun to‘laysiz' },
     { n: '50 so‘m', t: 'to‘ldirishdan keyingi dastlabki 5 ta quvvatlashda har bir kVt·soat uchun bonus' },
     { n: '14 kun', t: 'qarzga zaryadlashni to‘lash uchun, foizsiz' },
@@ -1166,7 +1166,7 @@ const en: LandingCopy = {
     meta: 'Voli — every EV charger in Uzbekistan in one app: every network on one map, the price before you start, QR start, and payments with Payme, Click, Uzum and Humo.',
   },
   facts: [
-    { n: '×0.7', t: 'at night, 23:00 to 07:00' },
+    { n: '×0.7', t: 'at night, 23:00 to 07:00' },
     { n: '0 UZS', t: 'to sign up — you pay only for charging' },
     { n: '50 UZS', t: 'bonus per kWh on your first 5 charges after a top-up' },
     { n: '14 days', t: 'to pay for a charge on credit, interest-free' },
@@ -1329,7 +1329,19 @@ const en: LandingCopy = {
   },
 };
 
-export const COPY: Record<Lang, LandingCopy> = { ru, uz, en };
+/** Russian typography: a one-letter word ("а", "в", "с"…) never ends a line — it is glued to the next word. */
+function glue<T>(v: T): T {
+  if (typeof v === 'string') {
+    const once = (s: string) => s.replace(/(^|[\s(«—])([авиксоуяАВИКСОУЯ]) +/g, '$1$2\u00a0');
+    // A dash never starts a line either: the space before it does not break.
+    return once(once(v)).replace(/ (?=[—–] )/g, '\u00a0') as T;
+  }
+  if (Array.isArray(v)) return v.map(glue) as T;
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, glue(x)])) as T;
+  return v;
+}
+
+export const COPY: Record<Lang, LandingCopy> = { ru: glue(ru), uz, en };
 
 /** EVs common in Uzbekistan; battery kWh, consumption kWh/100 km (rated, approximate). */
 export const CARS = [

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { MessageCircle, Send, Check, LoaderCircle, Sparkles, UserRound, Bot } from 'lucide-react';
 import { apiClient, type SupportProfile, type SupportThread } from '../../lib/api';
 import { useSync } from '../../lib/sync';
-import { dateTime, money } from '../../lib/analytics';
+import { dateTime, kwh, money } from '../../lib/analytics';
 import { Page, Card, Loading, ErrorNote, Pill, Empty, Segmented } from './ui';
 import AiAgents from './AiAgents';
 
@@ -121,7 +121,7 @@ export function ProfilePanel({ threadId, accountId }: { threadId?: string; accou
                     {p.sessions.map(x => (
                       <div key={x.id} className={`rounded-xl px-3 py-2 text-xs ${x.status === 'failed' ? 'bg-red-50' : 'bg-slate-50'}`}>
                         <div className="flex justify-between gap-2"><span className="font-semibold text-slate-800 truncate">{x.station}</span><span className="text-slate-500 shrink-0">{dateTime(x.start)}</span></div>
-                        <div className="flex justify-between gap-2 text-slate-500"><span>{`${STATUS[x.status] ?? x.status}${x.stopReason ? ` · ${x.stopReason}` : ''}`}</span><span>{`${x.energy} кВт·ч · ${money(x.cost)}`}</span></div>
+                        <div className="flex justify-between gap-2 text-slate-500"><span>{`${STATUS[x.status] ?? x.status}${x.stopReason ? ` · ${x.stopReason}` : ''}`}</span><span>{`${kwh(x.energy)} · ${money(x.cost)}`}</span></div>
                       </div>
                     ))}
                   </div>
