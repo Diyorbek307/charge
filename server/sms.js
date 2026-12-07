@@ -98,7 +98,7 @@ async function eskizLogin() {
   form.set('password', ESKIZ.password);
   const res = await fetch(`${ESKIZ.base}/auth/login`, { method: 'POST', body: form, signal: AbortSignal.timeout(10_000) });
   const data = await res.json().catch(() => null);
-  if (!res.ok || !data?.data?.token) throw new Error(`Eskiz login failed (${res.status})`);
+  if (!res.ok || !data?.data?.token) throw new Error(`Eskiz login failed (${res.status} ${String(data?.message ?? '').slice(0, 120)})`);
   eskizToken = data.data.token;
 }
 
@@ -118,7 +118,7 @@ async function eskizSend(phone, text, retried = false) {
     eskizToken = null;
     return eskizSend(phone, text, true);
   }
-  if (!res.ok) throw new Error(`Eskiz send failed (${res.status})`);
+  if (!res.ok) throw new Error(`Eskiz send failed (${res.status} ${(await res.text().catch(() => '')).slice(0, 200)})`);
 }
 
 /** Sends our own code to the phone's Telegram; it expires there with ours, and an unread one is refunded. */
@@ -156,7 +156,8 @@ export async function issueCode(phone, purpose, client) {
   const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
   // A new code replaces any earlier one for the same purpose.
   db.data.smsCodes = codes().filter(c => !(c.phone === phone && c.purpose === purpose && !c.used));
-  codes().push({ phone, purpose, hash: hashCode(phone, purpose, code), created: now, expires: now + CODE_TTL_MS, attempts: 0, used: false });
+  const entry = { phone, purpose, hash: hashCode(phone, purpose, code), created: now, expires: now + CODE_TTL_MS, attempts: 0, used: false };
+  codes().push(entry);
   db.save();
 
   if (configured) {
@@ -168,6 +169,9 @@ export async function issueCode(phone, purpose, client) {
       else await tgSend(phone, code);
     } catch (err) {
       console.warn(byMail ? '[mail]' : '[sms]', err.message);
+      // Nothing reached the person, so the code is dropped: trying again must not meet "already sent".
+      db.data.smsCodes = codes().filter(c => c !== entry);
+      db.save();
       return { status: 502, error: byMail ? 'Не удалось отправить письмо — попробуйте позже' : 'Не удалось отправить SMS — попробуйте позже' };
     }
     return { ok: true, via: byMail ? 'email' : phoneCodeVia() };

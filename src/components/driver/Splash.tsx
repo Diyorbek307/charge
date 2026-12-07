@@ -16,12 +16,15 @@ const TOTAL_MS = 3750;
 const FILL_FROM = 950;
 const FILL_TO = 2150;
 const EXIT_AT = 2850;
-// The V's middle in the wordmark's own units (viewBox 22 12 134 64), and in pixels on the 270 px wide logo.
+// The V's middle in the wordmark's own units, and in pixels on the logo. The box is wide enough for
+// the whole word: the letters end near x 167, and WebKit (the iPhone app) clips an SVG at its box.
+const VB_W = 150;
 const VX = 58.5;
 const VY = 44;
-const LOGO_W = 270;
-const LOGO_H = (LOGO_W * 64) / 134;
-const V_PX = { x: ((VX - 22) * LOGO_W) / 134, y: ((VY - 12) * LOGO_H) / 64 };
+const SCALE = 270 / 134;
+const LOGO_W = VB_W * SCALE;
+const LOGO_H = 64 * SCALE;
+const V_PX = { x: (VX - 22) * SCALE, y: (VY - 12) * SCALE };
 const RING_R = 98;
 
 /** A jagged line between two points: one flicker of an electric arc. */
@@ -136,7 +139,7 @@ export default function Splash({ onDone }: { onDone: () => void }) {
             {pct > 0 && <circle cx={Math.cos(head) * RING_R} cy={Math.sin(head) * RING_R} r="4.5" fill="#EFFCC9" style={{ filter: 'drop-shadow(0 0 8px #C6F432)' }} />}
           </svg>
 
-          <svg ref={logo} viewBox="22 12 134 64" width={LOGO_W} className="relative block overflow-visible" aria-hidden="true">
+          <svg ref={logo} viewBox={`22 12 ${VB_W} 64`} width={LOGO_W} className="relative block overflow-visible" aria-hidden="true">
             <defs>
               <linearGradient id="sp2-blade" x1="0.2" y1="1" x2="0.8" y2="0">
                 <stop offset="0" stopColor="#1FA33A" />
@@ -178,7 +181,7 @@ export default function Splash({ onDone }: { onDone: () => void }) {
 
             {/* The letters, once charged */}
             <g className={full ? 'sp2-word on' : 'sp2-word'}>
-              <text x="88" y="61" fill="#FFFFFF" fontSize="46" fontWeight="800" fontStyle="italic" letterSpacing="-1.4" fontFamily="Inter, system-ui, sans-serif" className="sp2-letter">voli</text>
+              <text x="88" y="61" fill="#FFFFFF" fontSize="46" fontWeight="800" fontStyle="italic" letterSpacing="-1.4" textLength="76" lengthAdjust="spacingAndGlyphs" fontFamily="Inter, system-ui, sans-serif" className="sp2-letter">voli</text>
             </g>
           </svg>
         </div>
