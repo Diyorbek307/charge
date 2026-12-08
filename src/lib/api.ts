@@ -425,6 +425,16 @@ export interface Company {
 type InviteMail = { sent: boolean; error?: string };
 export interface PrizeTaken { id: string; kwh: number; icon: string; title: string; code: string; at: string; status: 'ready' | 'issued' | 'cancelled' }
 export interface PrizeAdmin extends PrizeTaken { userId: string; user: string; phone: string | null; issuedAt: string | null; issuedBy: string | null }
+
+/** What Voli's own programmes cost and bring this month (the admin's «Платформа» page). */
+export interface AdminPrograms {
+  rewards: { month: string; budget: number; grantedMonth: number; spentMonth: number; outstanding: number; recent: { id: string; user: string; title: string; amount: number; left: number; at: string; manual?: boolean }[] };
+  plus: { active: number; renewing: number; revenueMonth: number; coveredMonth: number; subscribers: { userId: string; user: string; renewsAt: string; autoRenew: boolean; active: boolean }[] };
+  prizes: PrizeAdmin[];
+  fleetCoveredMonth: number;
+  autochargeCars: number;
+  autochargeCharges: number;
+}
 /** Battery health from the driver's charges (server/battery.js). */
 export interface BatteryHealth {
   car: { brand: string; model: string; year: number; rated: number } | null;
@@ -1067,7 +1077,7 @@ export const apiClient = {
   telegramUnlink: () => post<{ user: Account }>('/auth/telegram/unlink', undefined, 'driver'),
   adminSettings: () => request<SettingsView>('/admin/settings', { portal: 'admin' }),
   saveSettings: (changes: Record<string, unknown>) => request<SettingsView>('/admin/settings', { method: 'PUT', body: JSON.stringify({ changes }), portal: 'admin' }),
-  adminPrograms: () => request<any>('/admin/programs', { portal: 'admin' }),
+  adminPrograms: () => request<AdminPrograms>('/admin/programs', { portal: 'admin' }),
   markPayout: (b: { invoiceId: string; operatorId: string; amount: number; paidAt: string; ref: string }) => post<{ paidAt: string }>('/admin/payouts', b, 'admin'),
   undoPayout: (invoiceId: string, operatorId: string) => request<{ removed: boolean }>(`/admin/payouts/${encodeURIComponent(invoiceId)}/${encodeURIComponent(operatorId)}`, { method: 'DELETE', portal: 'admin' }),
   operatorVolume: () => request<VolumeView>('/operator/volume', { portal: 'operator' }),

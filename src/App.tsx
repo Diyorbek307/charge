@@ -176,7 +176,7 @@ function ArchitectureDiagram({ onBack }: { onBack: () => void }) {
                   className="w-full flex items-center justify-between px-5 py-3 text-left">
                   <div className="flex items-center gap-3">
                     <p className="text-xs font-bold tracking-widest text-white/50">{layer.label}</p>
-                    <span className="text-xs text-white/20 hidden md:block">{(layer as any).desc}</span>
+                    <span className="text-xs text-white/20 hidden md:block">{layer.desc}</span>
                   </div>
                   <div className={`text-white/30 transition-transform ${isExpanded ? 'rotate-180' : ''}`}>▾</div>
                 </button>
@@ -212,7 +212,7 @@ function ArchitectureDiagram({ onBack }: { onBack: () => void }) {
                   {/* Expanded layer description */}
                   {isExpanded && (
                     <div className="mt-3 bg-white/5 border border-white/10 rounded-xl px-4 py-3">
-                      <p className="text-xs text-white/40 leading-relaxed">{(layer as any).desc}</p>
+                      <p className="text-xs text-white/40 leading-relaxed">{layer.desc}</p>
                     </div>
                   )}
                 </div>

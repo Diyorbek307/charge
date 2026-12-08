@@ -4,7 +4,7 @@
  * and stay entirely out of the way of the live-sync channel.
  */
 
-const VERSION = 'oc-v8';
+const VERSION = 'oc-v9';
 /** Offline packs (map of a road, the app's code) outlive builds: only the driver deletes them. */
 const KEEP = 'pg-offline';
 const SHELL_CACHE = `${VERSION}-shell`;
@@ -86,6 +86,8 @@ self.addEventListener('fetch', event => {
 
   // The admin's data, sign-in answers and backups are never kept on the device.
   if (/^\/api\/(admin|auth)\//.test(url.pathname)) return;
+  // Nor is anything the admin or a developer key reads: their state holds every account.
+  if (/^(admin|api)$/.test(request.headers.get('X-Voli-Portal') || '')) return;
 
   // Build assets are content-hashed, so cache-first is always safe.
   if (isAsset(url)) {

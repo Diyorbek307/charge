@@ -1,20 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RotateCcw, Plus as PlusIcon, Trash2, Gift } from 'lucide-react';
-import type { SettingItem, SettingsView, PrizeAdmin } from '../../lib/api';
+import type { SettingItem, SettingsView, AdminPrograms } from '../../lib/api';
 import { useSync } from '../../lib/sync';
 import { money, num, dateTime } from '../../lib/analytics';
 import { Page, Card, Kpi, Loading, ErrorNote, Pill } from './ui';
 
 type Tier = { kwh: number; pct: number };
 type Prize = { kwh: number; icon: string; title: string };
-type Programs = {
-  rewards: { month: string; budget: number; grantedMonth: number; spentMonth: number; outstanding: number; recent: { id: string; user: string; title: string; amount: number; left: number; at: string; manual?: boolean }[] };
-  plus: { active: number; renewing: number; revenueMonth: number; coveredMonth: number; subscribers: { userId: string; user: string; renewsAt: string; autoRenew: boolean; active: boolean }[] };
-  prizes: PrizeAdmin[];
-  fleetCoveredMonth: number;
-  autochargeCars: number;
-  autochargeCharges: number;
-};
+type Programs = AdminPrograms;
 
 const show = (v: unknown, s: SettingItem) =>
   s.type === 'bool' ? (v ? 'вкл' : 'выкл') : s.type === 'prizes' ? ((v as Prize[]).map(p => `${num(p.kwh)} кВт·ч → ${p.title}`).join(', ') || 'нет') : s.type === 'tiers' ? (v as Tier[]).map(t => `${num(t.kwh)}→${t.pct}%`).join(', ') : `${Number(v).toLocaleString('ru-RU')}${s.unit ? ` ${s.unit}` : ''}`;

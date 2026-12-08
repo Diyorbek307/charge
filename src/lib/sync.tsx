@@ -49,6 +49,23 @@ const EMPTY_SESSIONS: Record<Portal, Account | null> = {
   api: null,
 };
 
+/**
+ * What was kept for offline use belongs to the account that just left (signed out, or the
+ * server ended the session): the next person on this device must not see it.
+ */
+function forgetOffline(portal: Portal) {
+  try {
+    localStorage.removeItem(`oc-account-${portal}`);
+  } catch {
+    /* private mode */
+  }
+  if (typeof caches === 'undefined') return;
+  void caches
+    .keys()
+    .then(keys => Promise.all(keys.filter(k => k.endsWith('-data')).map(k => caches.delete(k))))
+    .catch(() => undefined);
+}
+
 /** Union of per-portal state slices, keyed by id. */
 function mergeStates(parts: PlatformState[]): PlatformState {
   const byId = <T extends { id: string }>(pick: (p: PlatformState) => T[] | undefined) => {
@@ -150,6 +167,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           // the driver stays in, with the account as it was last seen.
           if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
             tokenStore.clear(portal);
+            forgetOffline(portal);
             setSessions(s => ({ ...s, [portal]: null }));
             return;
           }
@@ -289,13 +307,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     }
     tokenStore.clear(portal);
     setSessions(s => ({ ...s, [portal]: null }));
-    // What was kept for offline use belongs to this account; the next one must not see it.
-    try {
-      localStorage.removeItem(`oc-account-${portal}`);
-    } catch {
-      /* private mode */
-    }
-    void caches?.keys().then(keys => Promise.all(keys.filter(k => k.endsWith('-data')).map(k => caches.delete(k)))).catch(() => undefined);
+    forgetOffline(portal);
   }, []);
 
   const adoptSession = useCallback((portal: Portal, token: string, user: Account) => {
