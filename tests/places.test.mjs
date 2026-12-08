@@ -59,18 +59,20 @@ after(() => {
 });
 
 describe('while you charge', () => {
-  test('a partner near the station is shown with its offer, and each show and tap is counted', async () => {
+  test('a partner near the station is shown with its offer, and each show and tap is counted once per visitor', async () => {
     const r = (await call('/stations/st-001/places')).data;
     const p = r.partners.find(x => x.id === 'PP-001');
     // A partner signed for a far station is not shown as near.
     assert.ok(r.partners.every(x => x.km <= 1.2));
     assert.ok(p && p.offer && p.walkMin >= 1);
     assert.equal(r.counts.food >= 1, true);
+    // The same visitor looking again, or tapping twice, is not billed twice.
     await call('/stations/st-001/places');
+    assert.equal((await call(`/places/${p.id}/tap`, { method: 'POST' })).status, 200);
     assert.equal((await call(`/places/${p.id}/tap`, { method: 'POST' })).status, 200);
     const list = (await call('/admin/partners', { token: await admin() })).data;
     const mine = list.find(x => x.id === 'PP-001');
-    assert.ok(mine.shows >= 2);
+    assert.equal(mine.shows, 1);
     assert.equal(mine.taps, 1);
     assert.equal(mine.bill, mine.shows * mine.pricePerShow);
   });

@@ -1,7 +1,7 @@
 // Eco profile — what driving electric actually saved, plus a little glory.
 // (Moved out of server/api.js; registered by server.js after the core routes.)
 import { db } from '../db.js';
-import { api, bearer, requireAuth, round, tashkentHour } from '../api.js';
+import { api, requireAuth, round, tashkentHour } from '../api.js';
 
 // ---------------------------------------------------------------------------
 // Eco profile — what driving electric actually saved, plus a little glory.
@@ -44,8 +44,9 @@ api.get('/eco/me', requireAuth('driver', 'business'), (req, res) => {
   res.json(ecoFor(req.account.id));
 });
 
-api.get('/eco/leaderboard', (req, res) => {
-  const me = db.resolveToken(bearer(req))?.account?.id ?? null;
+// Drivers' first names are for other Voli users, not for anyone on the internet.
+api.get('/eco/leaderboard', requireAuth(), (req, res) => {
+  const me = req.account.id;
   const totals = new Map();
   for (const s of db.data.sessions) {
     if (s.status !== 'completed') continue;

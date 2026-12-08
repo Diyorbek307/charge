@@ -58,9 +58,20 @@ api.post('/alerts/:id/ack', requireAuth('operator', 'admin'), (req, res) => {
   res.json({ alert, stats: statsFor(req.account) });
 });
 
+const SEVERITIES = ['info', 'warning', 'critical'];
+
 api.post('/alerts', requireAuth('operator', 'admin'), (req, res) => {
-  const { severity = 'info', stationId, message, code = 'MANUAL' } = req.body ?? {};
-  const station = db.byId('stations', stationId);
+  const b = req.body ?? {};
+  const severity = SEVERITIES.includes(b.severity) ? b.severity : 'info';
+  const code = String(b.code ?? 'MANUAL').replace(/[^\w-]/g, '').slice(0, 40) || 'MANUAL';
+  const message = String(b.message ?? '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  const station = b.stationId ? db.byId('stations', String(b.stationId)) : null;
+  if (b.stationId && !station) return res.status(404).json({ error: 'Станция не найдена' });
+  // A network raises alerts on its own stations only: an alert without a station
+  // reaches every network, and one on another's station would land in its console.
+  if (req.account.portal === 'operator' && station?.operatorId !== req.account.orgId) {
+    return res.status(403).json({ error: 'Оповещение — только по своей станции' });
+  }
   const alert = {
     id: db.nextId('alert', 'AL-'),
     severity,

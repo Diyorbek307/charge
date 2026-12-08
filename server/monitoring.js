@@ -55,16 +55,33 @@ export function report(err, where) {
 }
 const WHAT = { db: 'База данных не сохраняется', mail: 'Почта не отправляется' };
 
-/** Reports what the routes throw, then lets Express answer as before; added after every route. */
+/** What a failed request is told: the cause in plain words, never the stack or a file path. */
+export function errorAnswer(err) {
+  const status = Number(err?.status ?? err?.statusCode);
+  if (err?.type === 'entity.too.large' || status === 413) return { status: 413, error: 'Слишком большой запрос' };
+  if (status >= 400 && status < 500) return { status, error: 'Некорректный запрос' };
+  return { status: 500, error: 'Ошибка на сервере — попробуйте ещё раз' };
+}
+
+/**
+ * Reports what the routes throw and answers in place of Express's own error page,
+ * which shows the stack with the server's file paths whenever NODE_ENV is not
+ * "production" (Render does not set it). Added after every route.
+ */
 export function errorHandler(app) {
-  app.use((err, req, _res, next) => {
+  app.use((err, req, res, next) => {
     const route = `${req.method} ${req.baseUrl ?? ''}${req.route?.path ?? ''}`;
+    const answer = errorAnswer(err);
     // A client's malformed request (a bot's broken %-escape, bad JSON) is not a breakdown.
-    if (!(err.status >= 400 && err.status < 500)) {
+    if (answer.status >= 500) {
       if (DSN) Sentry.captureException(err, { tags: { where: route } });
       const d = describe(err);
       void alertTeam(`route:${route}:${d.message}`, 'Сервер ответил ошибкой 500', [['Запрос', route], ['Ошибка', d.message], ...(d.at ? [['Где', d.at]] : [])]);
     }
-    next(err);
+    // Half an answer already left: only Express can close the connection now.
+    if (res.headersSent) return next(err);
+    res.status(answer.status);
+    if (/^\/(api|ocpi)(\/|$)/.test(req.path)) return res.json({ error: answer.error });
+    res.type('text/plain').send(answer.error);
   });
 }

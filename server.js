@@ -148,6 +148,13 @@ app.get("/health", (_req, res) => {
   res.status(store.saving ? 200 : 503).json({ status: store.saving ? "ok" : "degraded", storage: store.storage, time: new Date().toISOString() });
 });
 
+// API answers are personal and live: no browser or proxy keeps a copy. The few
+// that may be cached (station photos, voice, the partner map) say so themselves.
+app.use(["/api", "/ocpi"], (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+
 // REST API + live-синхронизация (SSE)
 // Sign-ins travel in an HttpOnly cookie as well as the old header (server/session.js).
 app.use("/api", sessionCookies);

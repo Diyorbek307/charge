@@ -50,8 +50,10 @@ import { fleetPlanFor, setFleetPlan, fleetDiscount, fleetPriority, fleetDriverRe
 import { openWindow, autochargeFor, unlink as unlinkAutocharge } from './autocharge.js';
 
 export const api = express.Router();
-// Photos (a face for credit, a station, a support message) are larger than an ordinary request.
-api.use(/^\/(credit\/|stations\/[^/]+\/info$|support\/messages$|admin\/support\/)/, express.json({ limit: '700kb' }));
+// Photos (a face for credit, a station's cover and gallery, a driver's photo of a
+// station, a support message) are larger than an ordinary request: up to 400 KB of
+// picture, which is about 560 000 characters as a data URL.
+api.use(/^\/(credit\/|stations\/[^/]+\/(info|gallery|driver-photos)$|support\/messages$|admin\/support\/)/, express.json({ limit: '700kb' }));
 // A provider's statement for the reconciliation can run to a couple of megabytes.
 api.use('/admin/reconcile', express.json({ limit: '2.5mb' }));
 api.use(express.json());
@@ -302,7 +304,21 @@ const anonQueue = q => ({
   connectorId: null,
 });
 
-/** The slice of shared state a given viewer is allowed to hold. */
+/**
+ * A network as the admin's live state carries it: everything but its keys.
+ * The cashbox keys (Payme, Click) and the Network API secret sign money and
+ * commands; they stay on the server, and the admin's screens ask for the
+ * safe views (publicPayout, publicIntegration) instead.
+ */
+function adminOperator(op) {
+  const { payout, networkApi, ...rest } = op;
+  return {
+    ...rest,
+    ...(payout ? { payout: { mode: payout.mode, sandbox: !!payout.sandbox, updatedAt: payout.updatedAt ?? null, payme: payout.payme ? { merchantId: payout.payme.merchantId } : null, click: payout.click ? { serviceId: payout.click.serviceId, merchantId: payout.click.merchantId } : null } } : {}),
+    ...(networkApi ? { networkApi: { keyPrefix: networkApi.keyPrefix, webhookUrl: networkApi.webhookUrl, createdAt: networkApi.createdAt } } : {}),
+  };
+}
+
 /**
  * The demo network (its five made-up operators and their stations) is for
  * showing the product. Once real money is taken (server/money.js) it leaves
@@ -313,6 +329,7 @@ const DEMO_OPERATOR_IDS = new Set(DEMO_OPERATORS.map(o => o.id));
 export const demoStationHidden = st => !playMoney() && DEMO_OPERATOR_IDS.has(st?.operatorId);
 const visibleStations = viewer => (viewer?.portal === 'admin' ? db.data.stations : db.data.stations.filter(st => !demoStationHidden(st)));
 
+/** The slice of shared state a given viewer is allowed to hold. */
 function stateFor(viewer) {
   const d = db.data;
   const queues = pruneQueues();
@@ -357,7 +374,7 @@ function stateFor(viewer) {
   if (viewer.portal === 'admin') {
     return {
       ...base,
-      operators: d.operators,
+      operators: d.operators.map(adminOperator),
       sessions: recent(d.sessions),
       transactions: d.transactions.slice(0, 150),
       alerts: d.alerts,
@@ -791,6 +808,11 @@ api.post('/auth/2fa/verify', (req, res) => {
 
   // One challenge, one login.
   db.data.challenges.splice(idx, 1);
+  // Blocked while the code was being typed: the challenge is spent, no sign-in.
+  if (isBlocked(account.id)) {
+    db.save();
+    return res.status(403).json({ error: 'Аккаунт заблокирован — обратитесь в поддержку' });
+  }
   const token = db.issueToken(account, req);
   db.update('accounts', account.id, { lastLogin: new Date().toISOString() });
   emit({
@@ -809,8 +831,14 @@ api.get('/auth/2fa', requireAuth(), (req, res) => {
   res.json({ enabled: !!req.account.twoFactor?.enabled });
 });
 
-/** Issues a secret but leaves 2FA off until a code proves the app is paired. */
+/**
+ * Issues a secret but leaves 2FA off until a code proves the app is paired.
+ * While 2FA is on, a new phone comes only after switching it off with a current
+ * code: otherwise a stolen sign-in could pair its own authenticator in place.
+ */
+const TWO_FA_ON = 'Двухфакторная защита уже включена. Чтобы привязать другой телефон, сначала отключите её текущим кодом';
 api.post('/auth/2fa/setup', requireAuth(), (req, res) => {
+  if (req.account.twoFactor?.enabled) return res.status(409).json({ error: TWO_FA_ON });
   const secret = generateSecret();
   req.account.twoFactor = { ...(req.account.twoFactor ?? {}), pending: secret };
   db.save();
@@ -818,6 +846,7 @@ api.post('/auth/2fa/setup', requireAuth(), (req, res) => {
 });
 
 api.post('/auth/2fa/enable', requireAuth(), (req, res) => {
+  if (req.account.twoFactor?.enabled) return res.status(409).json({ error: TWO_FA_ON });
   const pending = req.account.twoFactor?.pending;
   if (!pending) return res.status(400).json({ error: 'Сначала запросите секрет' });
   const tries = attempt(`2fa-enable:${req.account.id}`, 10, 15 * 60_000);
@@ -966,6 +995,9 @@ api.post('/auth/password/reset', async (req, res) => {
 
   const check = consumeCode(phone, 'reset', req.body?.code);
   if (!check.ok) return res.status(401).json({ error: check.error });
+  // A new password is no way around a block or the invite list: the same doors as signing in.
+  if (refuseUninvited(res, invitedAccount(account))) return;
+  if (isBlocked(account.id)) return res.status(403).json({ error: 'Аккаунт заблокирован — обратитесь в поддержку' });
 
   Object.assign(account, await hashPasswordAsync(String(password)));
   // Whoever held the old password is signed out everywhere.
@@ -2456,6 +2488,7 @@ api.post('/stations', requireAuth('operator'), (req, res) => {
   const checked = stationInput(req.body);
   if (checked.error) return res.status(checked.status ?? 400).json({ error: checked.error });
   const operator = db.byId('operators', req.account.orgId);
+  if (!operator) return res.status(404).json({ error: 'Оператор не найден' });
   const station = createStation(operator, checked.data);
   emit({
     type: 'station.added',
@@ -2478,6 +2511,7 @@ api.post('/stations/import', requireAuth('operator'), (req, res) => {
   if (!list?.length) return res.status(400).json({ error: 'Список пуст' });
   if (list.length > 200) return res.status(400).json({ error: 'Не больше 200 станций за раз' });
   const operator = db.byId('operators', req.account.orgId);
+  if (!operator) return res.status(404).json({ error: 'Оператор не найден' });
   const result = { added: [], skipped: [] };
   for (const item of list) {
     const checked = stationInput(item);

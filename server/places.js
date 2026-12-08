@@ -2,6 +2,14 @@ import crypto from 'node:crypto';
 import { db } from './db.js';
 import { api, requireAuth } from './api.js';
 import { setting, feature } from './settings.js';
+import { attempt } from './guard.js';
+
+/**
+ * A partner pays for shows: one person opening the same station again and again,
+ * or a script asking in a loop, is one show (and one tap) per half hour, not a bill.
+ */
+const COUNT_ONCE_MS = 30 * 60_000;
+const firstLook = (kind, req, partnerId) => attempt(`place-${kind}:${req.ip}:${partnerId}`, 1, COUNT_ONCE_MS).ok;
 
 /**
  * "While you charge": what is a short walk from a station.
@@ -98,9 +106,10 @@ api.get('/stations/:id/places', async (req, res) => {
   if (!st) return res.status(404).json({ error: 'Станция не найдена' });
   const here = { lat: st.geoLat, lng: st.geoLng };
   const shown = partnersAt(st);
-  // Each answer is one show to the partner.
-  for (const p of shown) p.shows = (p.shows ?? 0) + 1;
-  if (shown.length) db.save();
+  // Each answer is one show to the partner, once per visitor per half hour.
+  const counted = shown.filter(p => firstLook('show', req, p.id));
+  for (const p of counted) p.shows = (p.shows ?? 0) + 1;
+  if (counted.length) db.save();
   const osm = await fromOsm(st);
   const withDist = list => list.map(p => ({ ...p, km: Math.round(km(here, p) * 100) / 100, walkMin: walkMin(km(here, p)) })).sort((a, b) => a.km - b.km);
   const places = withDist((osm ?? []).filter(p => !shown.some(s => s.name && p.name && s.name.toLowerCase() === p.name.toLowerCase())));
@@ -117,8 +126,10 @@ api.get('/stations/:id/places', async (req, res) => {
 api.post('/places/:id/tap', (req, res) => {
   const p = partners().find(x => x.id === req.params.id);
   if (!p) return res.status(404).json({ error: 'Место не найдено' });
-  p.taps = (p.taps ?? 0) + 1;
-  db.save();
+  if (firstLook('tap', req, p.id)) {
+    p.taps = (p.taps ?? 0) + 1;
+    db.save();
+  }
   res.json({ ok: true });
 });
 

@@ -4995,5 +4995,10 @@
 "От 8 символов, буквы и цифры": "Kamida 8 belgi, harflar va raqamlar",
 "Как вас зовут": "Ismingiz nima",
 "Я принимаю Пользовательское соглашение и Публичную оферту": "Foydalanuvchi kelishuvi va Ommaviy ofertani qabul qilaman",
-"Согласен на обработку персональных данных": "Shaxsiy ma’lumotlarim qayta ishlanishiga roziman"
+"Согласен на обработку персональных данных": "Shaxsiy ma’lumotlarim qayta ishlanishiga roziman",
+"Двухфакторная защита уже включена. Чтобы привязать другой телефон, сначала отключите её текущим кодом": "Ikki bosqichli himoya allaqachon yoqilgan. Boshqa telefonni ulash uchun avval uni joriy kod bilan o‘chiring",
+"Оповещение — только по своей станции": "Ogohlantirish faqat o‘z stansiyangiz bo‘yicha",
+"Слишком большой запрос": "So‘rov juda katta",
+"Ошибка на сервере — попробуйте ещё раз": "Serverda xatolik — qayta urinib ko‘ring",
+"Аккаунт заблокирован — обратитесь в поддержку": "Akkaunt bloklangan — qo‘llab-quvvatlash xizmatiga murojaat qiling"
 }

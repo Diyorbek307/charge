@@ -21,11 +21,20 @@ const cookieName = portal => `voli_${portal}`;
 /** The server decides when a sign-in expires (IDLE_MS in db.js); the cookie only has to outlive it. */
 const COOKIE_DAYS = 90;
 
+/** A broken %-escape in someone else's cookie (another site on the domain, a bot) must not fail the request. */
+const decode = v => {
+  try {
+    return decodeURIComponent(v);
+  } catch {
+    return v;
+  }
+};
+
 function cookies(req) {
   const out = {};
   for (const part of String(req.headers.cookie ?? '').split(';')) {
     const i = part.indexOf('=');
-    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    if (i > 0) out[part.slice(0, i).trim()] = decode(part.slice(i + 1).trim());
   }
   return out;
 }

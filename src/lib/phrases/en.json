@@ -4995,5 +4995,10 @@
 "От 8 символов, буквы и цифры": "8+ characters, letters and digits",
 "Как вас зовут": "What is your name",
 "Я принимаю Пользовательское соглашение и Публичную оферту": "I accept the User agreement and the Public offer",
-"Согласен на обработку персональных данных": "I agree to the processing of my personal data"
+"Согласен на обработку персональных данных": "I agree to the processing of my personal data",
+"Двухфакторная защита уже включена. Чтобы привязать другой телефон, сначала отключите её текущим кодом": "Two-factor protection is already on. To link another phone, first turn it off with the current code",
+"Оповещение — только по своей станции": "Alerts are for your own stations only",
+"Слишком большой запрос": "The request is too large",
+"Ошибка на сервере — попробуйте ещё раз": "Server error — please try again",
+"Аккаунт заблокирован — обратитесь в поддержку": "Account blocked — please contact support"
 }
