@@ -13,20 +13,20 @@ export const NOTHING_AGREED: Agreed = { terms: false, data: false, marketing: fa
 export const agreedEnough = (a: Agreed) => a.terms && a.data;
 
 /**
- * The agreement where an account is made: 18+ and the terms, consent to the
- * processing of personal data (both required), promotions (optional), and the
- * full text one tap away. Dark, to sit in the sign-in card.
+ * The agreement where an account is made: the terms and consent to the processing
+ * of personal data, both required, and the full text one tap away. Promotions are
+ * not asked for here (the driver turns them on in the profile). Dark, to sit in
+ * the sign-in card.
  */
 export function AgreementChecks({ value, onChange }: { value: Agreed; onChange: (a: Agreed) => void }) {
   const [reading, setReading] = useState(false);
-  const all = value.terms && value.data && value.marketing;
+  const all = value.terms && value.data;
   const flip = (k: keyof Agreed) => onChange({ ...value, [k]: !value[k] });
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.04] overflow-hidden">
-      <DarkCheck checked={all} onChange={() => onChange({ terms: !all, data: !all, marketing: !all })} strong>Принять всё</DarkCheck>
-      <DarkCheck checked={value.terms} onChange={() => flip('terms')} required>Мне есть 18 лет, я принимаю Пользовательское соглашение и Публичную оферту</DarkCheck>
-      <DarkCheck checked={value.data} onChange={() => flip('data')} required>Согласен на обработку моих персональных данных, как описано в соглашении</DarkCheck>
-      <DarkCheck checked={value.marketing} onChange={() => flip('marketing')}>Хочу получать акции, скидки сетей и новости (можно отключить в профиле)</DarkCheck>
+      <DarkCheck checked={all} onChange={() => onChange({ terms: !all, data: !all, marketing: false })} strong>Принять всё</DarkCheck>
+      <DarkCheck checked={value.terms} onChange={() => flip('terms')} required>Я принимаю Пользовательское соглашение и Публичную оферту</DarkCheck>
+      <DarkCheck checked={value.data} onChange={() => flip('data')} required>Согласен на обработку персональных данных</DarkCheck>
       <button type="button" onClick={() => setReading(true)} className="w-full flex items-center gap-2 px-4 py-3 text-left text-[13px] font-semibold text-[#C6F432] border-t border-white/10">
         <FileText size={15} className="shrink-0" />
         <span className="flex-1">Читать соглашение полностью</span>

@@ -132,8 +132,8 @@ test('a new driver opens on the welcome, signs up with a code, accepts the agree
   await page.getByRole('button', { name: 'Читать соглашение полностью' }).click();
   await expect(page.getByRole('heading', { name: 'Пользовательское соглашение и согласие на обработку данных' })).toBeVisible();
   await page.getByRole('button', { name: 'Понятно' }).click();
-  await page.getByRole('checkbox', { name: /Мне есть 18 лет/ }).click();
-  await page.getByRole('checkbox', { name: /обработку моих персональных данных/ }).click();
+  await page.getByRole('checkbox', { name: /Я принимаю Пользовательское соглашение/ }).click();
+  await page.getByRole('checkbox', { name: /обработку персональных данных/ }).click();
   await create.click();
   // Only now, signed in: location and notifications. One neutral "Continue" each and no
   // way round it (App Store 5.1.1(iv)); the choice is the system's dialog, and a refusal goes on.

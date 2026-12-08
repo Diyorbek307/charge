@@ -287,6 +287,10 @@ export default function DriverAuth() {
     totp: ['Код из приложения', 'Двухфакторная защита: 6 цифр из приложения-аутентификатора'],
   };
   const [title, sub] = head[step];
+  // The lime mark ends the title: a dot, or the title's own «?» / «!» — never both («зовут?.»).
+  const ask = /[?!]$/.test(title);
+  const titleText = ask ? title.slice(0, -1) : title;
+  const titleMark = ask ? title.slice(-1) : '.';
   const signingIn = busy && step !== 'start';
   const field = (bad: boolean) =>
     `w-full h-[54px] rounded-2xl border text-[15px] text-white placeholder:text-white/35 outline-none transition-colors ${bad ? 'border-red-400/80 bg-red-500/10 focus:ring-4 focus:ring-red-500/20' : 'border-white/10 bg-white/[0.06] focus:border-[#C6F432] focus:bg-white/[0.09] focus:ring-4 focus:ring-[#C6F432]/15'}`;
@@ -311,7 +315,7 @@ export default function DriverAuth() {
       {/* The greeting, a shine running through it */}
       <div className="relative px-6 pt-[150px] sp5-in" style={{ animationDelay: '.4s' }}>
         <h1 key={title} className="text-[clamp(28px,8.6vw,36px)] leading-[1.05] font-extrabold tracking-tight pg-reveal">
-          <span className="bg-clip-text text-transparent sp4-shimmer" style={{ backgroundImage: 'linear-gradient(100deg, #FFFFFF 0%, #FFFFFF 40%, #DEF88C 50%, #FFFFFF 60%, #FFFFFF 100%)' }}>{title}</span><span className="text-[#C6F432]">.</span>
+          <span className="bg-clip-text text-transparent sp4-shimmer" style={{ backgroundImage: 'linear-gradient(100deg, #FFFFFF 0%, #FFFFFF 40%, #DEF88C 50%, #FFFFFF 60%, #FFFFFF 100%)' }}>{titleText}</span><span className="text-[#C6F432]">{titleMark}</span>
         </h1>
         <p className="mt-2 text-sm text-white/60 max-w-[330px] text-balance">{sub}</p>
       </div>
@@ -397,8 +401,8 @@ export default function DriverAuth() {
 
         {step === 'name' && (
           <form onSubmit={finish} className="space-y-3 sp5-step">
-            <input id="driver-signup-name" value={name} onChange={e => setName(e.target.value)} autoComplete="name" autoFocus placeholder="Имя и фамилия" className={`${field(false)} px-4`} />
-            <input value={ref} onChange={e => setRef(e.target.value.toUpperCase())} maxLength={12} autoComplete="off" placeholder="Код друга (если есть)" className={`${field(false)} px-4 h-[48px] text-sm`} />
+            <input id="driver-signup-name" value={name} onChange={e => setName(e.target.value)} autoComplete="name" autoCapitalize="words" autoCorrect="off" spellCheck={false} autoFocus placeholder="Имя и фамилия" className={`${field(false)} px-4`} />
+            <input value={ref} onChange={e => setRef(e.target.value.toUpperCase())} maxLength={12} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder="Код друга (если есть)" className={`${field(false)} px-4 h-[48px] text-sm`} />
             <p className="text-xs text-white/40">Имя увидят только поддержка и станция в чеке.</p>
             <AgreementChecks value={agreed} onChange={setAgreed} />
             <ErrorBox error={error} />

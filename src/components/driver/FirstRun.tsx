@@ -215,14 +215,13 @@ const POINTS = [
 function Consent({ renewed, onAccept }: { renewed: boolean; onAccept: (marketing: boolean) => void }) {
   const [terms, setTerms] = useState(false);
   const [data, setData] = useState(false);
-  const [marketing, setMarketing] = useState(false);
   const [reading, setReading] = useState(false);
-  const all = terms && data && marketing;
+  // Promotions are not asked for here: the driver turns them on in the profile if they want them.
+  const all = terms && data;
   const toggleAll = () => {
     const v = !all;
     setTerms(v);
     setData(v);
-    setMarketing(v);
   };
   return (
     <>
@@ -251,14 +250,13 @@ function Consent({ renewed, onAccept }: { renewed: boolean; onAccept: (marketing
 
         <div className="mt-5 rounded-2xl border border-slate-100 divide-y divide-slate-100 overflow-hidden">
           <Check3 checked={all} onChange={toggleAll} strong>Принять всё</Check3>
-          <Check3 checked={terms} onChange={() => setTerms(v => !v)} required>Мне есть 18 лет, я принимаю Пользовательское соглашение и Публичную оферту</Check3>
-          <Check3 checked={data} onChange={() => setData(v => !v)} required>Согласен на обработку моих персональных данных, как описано в соглашении</Check3>
-          <Check3 checked={marketing} onChange={() => setMarketing(v => !v)}>Хочу получать акции, скидки сетей и новости (можно отключить в профиле)</Check3>
+          <Check3 checked={terms} onChange={() => setTerms(v => !v)} required>Я принимаю Пользовательское соглашение и Публичную оферту</Check3>
+          <Check3 checked={data} onChange={() => setData(v => !v)} required>Согласен на обработку персональных данных</Check3>
         </div>
         <p className="text-[11px] text-slate-400 mt-3 mb-2 leading-relaxed">* Обязательные пункты. Принятая редакция и дата сохраняются в вашем аккаунте.</p>
       </div>
       <Footer>
-        <PrimaryButton onClick={() => onAccept(marketing)} disabled={!terms || !data}>
+        <PrimaryButton onClick={() => onAccept(false)} disabled={!terms || !data}>
           {renewed ? 'Принимаю новую редакцию' : 'Принимаю и продолжаю'}<ChevronRight size={18} />
         </PrimaryButton>
       </Footer>
