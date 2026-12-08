@@ -22,7 +22,7 @@ const ru = {
     drivers: { kicker: 'Водителям', title: 'Всё для зарядки — в одном приложении.', sub: 'Найти свободную станцию, узнать цену заранее и спокойно доехать до цели.' },
     networks: { kicker: 'Сетям зарядки', title: 'Агрегатор, а не конкурент.', sub: `Своих станций у ${B} нет и не будет. Мы приводим водителей на ваши станции, а бренд, цены и приложение остаются вашими.` },
     prices: { kicker: 'Тарифы', title: 'Цена известна до старта.', sub: 'Стоимость кВт·ч задаёт сеть. Вы видите её заранее, а ночью платите меньше.' },
-    faq: { kicker: 'Вопросы', title: 'Коротко о главном.', sub: 'Не нашли ответ? Напишите нам — ответим в течение рабочего дня.' },
+    faq: { kicker: 'Вопросы', title: 'Коротко о главном.', sub: 'Не нашли ответ? Напишите нам — поддержка работает 24/7.' },
   },
   hero: {
     badge: 'Запуск в Ташкенте — IV квартал 2026',
@@ -463,7 +463,7 @@ const uz: LandingCopy = {
     drivers: { kicker: 'Haydovchilarga', title: 'Zaryadlash uchun hammasi — bitta ilovada.', sub: 'Bo‘sh stansiyani toping, narxni oldindan biling va manzilga xotirjam yetib boring.' },
     networks: { kicker: 'Zaryadlash tarmoqlariga', title: 'Agregator, raqobatchi emas.', sub: `${B}ning o‘z stansiyalari yo‘q va bo‘lmaydi. Biz haydovchilarni stansiyalaringizga olib kelamiz, brend, narxlar va ilova esa sizniki bo‘lib qoladi.` },
     prices: { kicker: 'Tariflar', title: 'Narx boshlashdan oldin ma’lum.', sub: 'kVt·s narxini tarmoq belgilaydi. Siz uni oldindan ko‘rasiz, tunda esa kamroq to‘laysiz.' },
-    faq: { kicker: 'Savollar', title: 'Asosiysi haqida qisqacha.', sub: 'Javob topmadingizmi? Bizga yozing — ish kuni davomida javob beramiz.' },
+    faq: { kicker: 'Savollar', title: 'Asosiysi haqida qisqacha.', sub: 'Javob topmadingizmi? Bizga yozing — qo‘llab-quvvatlash 24/7 ishlaydi.' },
   },
   hero: {
     badge: 'Toshkentda ishga tushish — 2026-yil IV chorak',
@@ -902,7 +902,7 @@ const en: LandingCopy = {
     drivers: { kicker: 'For drivers', title: 'Everything for charging, in one app.', sub: 'Find a free charger, know the price up front and get where you’re going without worry.' },
     networks: { kicker: 'For charging networks', title: 'An aggregator, not a competitor.', sub: `${B} owns no chargers and never will. We bring drivers to your chargers, while your brand, prices and app stay yours.` },
     prices: { kicker: 'Prices', title: 'Know the price before you start.', sub: 'The network sets the price per kWh. You see it up front, and pay less at night.' },
-    faq: { kicker: 'FAQ', title: 'The short version.', sub: 'Didn’t find your answer? Write to us and we’ll reply within a working day.' },
+    faq: { kicker: 'FAQ', title: 'The short version.', sub: 'Didn’t find your answer? Write to us: support is on 24/7.' },
   },
   hero: {
     badge: 'Launching in Tashkent — Q4 2026',
