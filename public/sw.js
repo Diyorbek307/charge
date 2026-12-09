@@ -81,6 +81,10 @@ self.addEventListener('fetch', event => {
   // Otherwise only same-origin GETs.
   if (url.origin !== self.location.origin) return;
 
+  // Standalone pages beside the app (the partner terms page): the browser loads them
+  // itself, so they never stand in for the app's offline shell.
+  if (url.pathname.startsWith('/hamkorlik')) return;
+
   // The SSE channel must stream — caching or proxying it would break sync.
   if (url.pathname === '/api/stream') return;
 
