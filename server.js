@@ -207,9 +207,9 @@ app.get(["/app", "/get"], (req, res) => {
   res.redirect(302, `${SITE}/join`);
 });
 
-// A built file's name carries its content's hash, so it is kept for good: no asking again on
-// every opening, and Cloudflare serves it from its nearest city. A file of a replaced build is
-// an honest 404 (the app then reloads, src/lib/reloadForNewBuild.ts), not the page under its name.
+// A built file's name carries its content's hash, so the phone keeps it for good and does not ask
+// again on every opening (Render's Cloudflare passes these through, it keeps no copy). A file of a
+// replaced build is an honest 404 (the app then reloads, src/lib/reloadForNewBuild.ts), not the page under its name.
 app.use("/assets", express.static(join(distDir, "assets"), { immutable: true, maxAge: "1y", index: false }), (_req, res) => {
   res.set("Cache-Control", "no-store").status(404).type("text/plain").send("Not found");
 });
