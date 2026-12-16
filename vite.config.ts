@@ -15,6 +15,13 @@ export default defineConfig({
     outDir: 'dist',
     sourcemap: false,
     minify: true,
+    rollupOptions: {
+      output: {
+        // The icons were ~45 files of a few hundred bytes each, one request apiece on
+        // the first opening; React changes rarely, so it stays cached between deploys.
+        manualChunks: id => (/[\\/]node_modules[\\/]lucide-react[\\/]/.test(id) ? 'icons' : /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id) ? 'react' : undefined),
+      },
+    },
   },
   plugins: [
     react(),

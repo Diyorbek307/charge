@@ -207,7 +207,18 @@ app.get(["/app", "/get"], (req, res) => {
   res.redirect(302, `${SITE}/join`);
 });
 
-app.use(express.static(distDir));
+// A built file's name carries its content's hash, so it is kept for good: no asking again on
+// every opening, and Cloudflare serves it from its nearest city. A file of a replaced build is
+// an honest 404 (the app then reloads, src/lib/reloadForNewBuild.ts), not the page under its name.
+app.use("/assets", express.static(join(distDir, "assets"), { immutable: true, maxAge: "1y", index: false }), (_req, res) => {
+  res.set("Cache-Control", "no-store").status(404).type("text/plain").send("Not found");
+});
+// Pictures and fonts: a day, then refreshed behind the screen. Pages and sw.js are asked for every time.
+app.use(express.static(distDir, {
+  setHeaders: (res, file) => {
+    if (/\.(png|jpe?g|webp|svg|ico|woff2?)$/i.test(file)) res.set("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
+  },
+}));
 
 // SPA fallback — любой не-API маршрут отдаёт index.html
 app.get("*", (req, res, next) => {

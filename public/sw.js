@@ -4,7 +4,7 @@
  * and stay entirely out of the way of the live-sync channel.
  */
 
-const VERSION = 'oc-v9';
+const VERSION = 'oc-v10';
 /** Offline packs (map of a road, the app's code) outlive builds: only the driver deletes them. */
 const KEEP = 'pg-offline';
 const SHELL_CACHE = `${VERSION}-shell`;
@@ -57,7 +57,7 @@ function fetchWithin(request, ms) {
 const MAP_HOSTS = ['tiles.openfreemap.org'];
 
 function isAsset(url) {
-  return url.pathname.startsWith('/assets/') || /\.(png|svg|woff2?|ico)$/.test(url.pathname);
+  return url.pathname.startsWith('/assets/') || /\.(png|jpe?g|webp|svg|woff2?|ico)$/.test(url.pathname);
 }
 
 self.addEventListener('fetch', event => {
@@ -81,9 +81,9 @@ self.addEventListener('fetch', event => {
   // Otherwise only same-origin GETs.
   if (url.origin !== self.location.origin) return;
 
-  // Standalone pages beside the app (the partner terms page): the browser loads them
-  // itself, so they never stand in for the app's offline shell.
-  if (url.pathname.startsWith('/hamkorlik')) return;
+  // Standalone pages beside the app (the partner terms page, account deletion) and the
+  // store link: the browser loads them itself, so they never stand in for the app's offline shell.
+  if (url.pathname.startsWith('/hamkorlik') || /^\/(app|get)$|\.html$/.test(url.pathname)) return;
 
   // The SSE channel must stream — caching or proxying it would break sync.
   if (url.pathname === '/api/stream') return;
@@ -93,20 +93,24 @@ self.addEventListener('fetch', event => {
   // Nor is anything the admin or a developer key reads: their state holds every account.
   if (/^(admin|api)$/.test(request.headers.get('X-Voli-Portal') || '')) return;
 
-  // Build assets are content-hashed, so cache-first is always safe.
+  // Build assets are content-hashed, so cache-first is always safe. A picture keeps its
+  // name when it is replaced: the kept one is shown at once and refreshed behind the screen
+  // (the browser itself asks the server about it once a day at most).
   if (isAsset(url)) {
+    const load = () =>
+      fetch(request).then(res => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(ASSET_CACHE).then(c => c.put(request, copy));
+        }
+        return res;
+      });
     event.respondWith(
-      caches.match(request).then(
-        hit =>
-          hit ||
-          fetch(request).then(res => {
-            if (res.ok) {
-              const copy = res.clone();
-              caches.open(ASSET_CACHE).then(c => c.put(request, copy));
-            }
-            return res;
-          }),
-      ),
+      caches.match(request).then(hit => {
+        if (!hit) return load();
+        if (!url.pathname.startsWith('/assets/')) event.waitUntil(load().catch(() => undefined));
+        return hit;
+      }),
     );
     return;
   }
@@ -137,17 +141,21 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Navigations: network-first so a new deploy is picked up immediately,
-  // with the cached shell as the offline fallback.
+  // Navigations: network-first so a new deploy is picked up immediately, with the
+  // cached shell when the network is away or slow (2 s). The late answer is still
+  // kept, so the next opening has the new build. With nothing kept yet, we wait.
   if (request.mode === 'navigate') {
+    const fresh = fetch(request).then(res => {
+      if (res.ok) {
+        const copy = res.clone();
+        caches.open(SHELL_CACHE).then(c => c.put('/', copy));
+      }
+      return res;
+    });
+    event.waitUntil(fresh.catch(() => undefined));
     event.respondWith(
-      fetchWithin(request, 5000)
-        .then(res => {
-          const copy = res.clone();
-          caches.open(SHELL_CACHE).then(c => c.put('/', copy));
-          return res;
-        })
-        .catch(() => caches.match('/').then(hit => hit || Response.error())),
+      Promise.race([fresh, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2000))])
+        .catch(() => caches.match('/').then(hit => hit || fresh.catch(() => Response.error()))),
     );
   }
 });

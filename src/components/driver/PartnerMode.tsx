@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Marker, useMap, useMapEvents } from 'react-leaflet';
+import { memo, useEffect, useMemo, useState } from 'react';
+import { Marker, Pane, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import { Navigation, X, ExternalLink, Zap } from 'lucide-react';
 import type { PartnerSite } from '../../lib/api';
@@ -9,17 +9,27 @@ import { plural } from '../../lib/analytics';
 import { networkLook } from '../../lib/promos';
 import { NetworkBadge } from './NetworkBadge';
 
+/** The list seen since the app opened: drawn at once when the map opens again. */
+let seen: PartnerSite[] = [];
+let seenAt = '';
+
 /**
  * Stations of networks that are on the map only (Spectre for now, server/partnerMap.js):
  * Voli shows where they are, and the driver charges in the network's own app.
  */
 export function usePartnerSites(on: boolean) {
   const { actions } = useSync();
-  const [list, setList] = useState<PartnerSite[]>([]);
+  const [list, setList] = useState<PartnerSite[]>(seen);
   useEffect(() => {
     if (!on) return;
     let live = true;
-    actions.partnerMap().then(r => live && setList(r.sites)).catch(() => {});
+    actions.partnerMap().then(r => {
+      // The same list again (it changes once in hours) does not redraw a hundred pins.
+      const at = r.networks.map(n => n.at).join();
+      if (at !== seenAt || !seen.length) seen = r.sites;
+      seenAt = at;
+      if (live) setList(seen);
+    }).catch(() => {});
     return () => {
       live = false;
     };
@@ -43,6 +53,13 @@ function partnerIcon(site: PartnerSite, selected: boolean) {
   return icon;
 }
 
+/** One pin; drawn again only when its own station or look changes, not with every move of the map. */
+const PartnerPin = memo(function PartnerPin({ site, selected, onSelect }: { site: PartnerSite; selected: boolean; onSelect: (s: PartnerSite) => void }) {
+  const at = useMemo<[number, number]>(() => [site.lat, site.lng], [site]);
+  const on = useMemo(() => ({ click: () => onSelect(site) }), [site, onSelect]);
+  return <Marker position={at} icon={partnerIcon(site, selected)} zIndexOffset={selected ? 1000 : 0} eventHandlers={on} />;
+});
+
 /** The partner stations in view, at most 120 nearest the centre, so the map stays quick. */
 export function PartnerMarkers({ sites, selected, onSelect }: { sites: PartnerSite[]; selected: PartnerSite | null; onSelect: (s: PartnerSite) => void }) {
   const map = useMap();
@@ -60,12 +77,14 @@ export function PartnerMarkers({ sites, selected, onSelect }: { sites: PartnerSi
     .sort((a, b) => a.d - b.d)
     .slice(0, 120)
     .map(x => x.s)), [sites, view]);
+  // A layer of their own under Voli's pins: mixed in with the pins' moving rings, each of these
+  // became a separate picture for the phone to put together on every frame of a move.
   return (
     <>
-      {shown.map(s => (
-        <Marker key={s.id} position={[s.lat, s.lng]} icon={partnerIcon(s, s.id === selected?.id)} zIndexOffset={s.id === selected?.id ? 1000 : -100}
-          eventHandlers={{ click: () => onSelect(s) }} />
-      ))}
+      <Pane name="partners" style={{ zIndex: 590 }}>
+        {shown.filter(s => s.id !== selected?.id).map(s => <PartnerPin key={s.id} site={s} selected={false} onSelect={onSelect} />)}
+      </Pane>
+      {selected && <PartnerPin site={selected} selected onSelect={onSelect} />}
     </>
   );
 }

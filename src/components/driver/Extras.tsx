@@ -1,13 +1,20 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import {
   ArrowLeft, ChevronLeft, ChevronRight, Fuel, Star, Users, Plus, Trash2, Check, X, Home, Building2, Hotel,
   ParkingCircle, Coffee, LocateFixed, LoaderCircle, Zap, Phone, Truck, BatteryCharging, Wrench, AlertTriangle, Send, Share2,
 } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import type { Loyalty, FamilyState, HostOverview, HostKind, SosKind, SosRequest, Session } from '../../lib/api';
 import { useSync } from '../../lib/sync';
 import { locate } from '../../lib/geo';
 import { DimTopBar } from '../../lib/topBar';
+import { reloadForNewBuild } from '../../lib/reloadForNewBuild';
+
+// The chart library is heavy: fetched with the expenses screen, not with the app.
+const FinanceChart = lazy<ComponentType<{ bars: { label: string; dc: number; ac: number }[]; monthly: boolean }>>(() => import('./FinanceChart').catch(err => {
+  if (navigator.onLine && reloadForNewBuild(err)) return new Promise<never>(() => {});
+  // No signal: the figures stay, only the bars are missing.
+  return { default: () => null };
+}));
 
 const sum = (n: number) => `${Math.round(n).toLocaleString('ru-RU')} сум`;
 const KM_PER_KWH = 1 / 0.18;
@@ -109,16 +116,7 @@ export function FinanceScreen({ onBack }: { onBack: () => void }) {
 
         <div className="bg-white rounded-2xl border border-slate-100 p-3">
           <p className="text-xs font-semibold text-slate-500 mb-2">{period === 'month' ? 'кВт·ч по дням' : 'кВт·ч по месяцам'}</p>
-          <ResponsiveContainer width="100%" height={170}>
-            <BarChart data={bars} margin={{ left: -24, right: 4 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
-              <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#94A3B8' }} axisLine={false} tickLine={false} interval={period === 'month' ? 6 : 1} />
-              <YAxis tick={{ fontSize: 10, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
-              <Tooltip contentStyle={{ borderRadius: 12, fontSize: 12 }} formatter={(v, n) => [`${v} кВт·ч`, n === 'dc' ? 'Быстрая DC' : 'Медленная AC']} />
-              <Bar dataKey="ac" stackId="e" fill="#4F6BFF" radius={[0, 0, 0, 0]} />
-              <Bar dataKey="dc" stackId="e" fill="#8FD61A" radius={[3, 3, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <Suspense fallback={<div style={{ height: 170 }} />}><FinanceChart bars={bars} monthly={period === 'month'} /></Suspense>
           <div className="flex justify-between text-[11px] text-slate-500 mt-1">
             <span><span className="inline-block w-2 h-2 rounded-full bg-[#8FD61A] mr-1" />{`Быстрая DC ${Math.round(dcShare)}%`}</span>
             <span><span className="inline-block w-2 h-2 rounded-full bg-[#4F6BFF] mr-1" />{`Медленная AC ${Math.round(100 - dcShare)}%`}</span>

@@ -251,6 +251,18 @@ function ClusteredMarkers({ stations, promos, onSelect, selectedId }: { stations
   }
   if (bubbles.current.size > 200) bubbles.current.clear();
 
+  // Pins far outside the screen keep no rings moving: most of the country's stations are never in view.
+  const rest = () => {
+    const size = map.getSize();
+    const corner = map.containerPointToLayerPoint([0, 0]);
+    map.getPane('markerPane')?.querySelectorAll<HTMLElement>('.pg-pin-wrap').forEach(el => {
+      const p = L.DomUtil.getPosition(el).subtract(corner);
+      el.classList.toggle('pg-away', p.x < -0.25 * size.x || p.y < -0.25 * size.y || p.x > 1.25 * size.x || p.y > 1.25 * size.y);
+    });
+  };
+  useEffect(rest);
+  useMapEvents({ moveend: rest });
+
   return <>{markers}</>;
 }
 
@@ -381,7 +393,9 @@ function MeMarker({ fix }: { fix: Fix | null }) {
 function ViewKeeper({ onTouch }: { onTouch: () => void }) {
   const map = useMap();
   useMapEvents({
+    movestart: () => map.getContainer().classList.add('pg-moving'),
     moveend: () => {
+      map.getContainer().classList.remove('pg-moving');
       const c = map.getCenter();
       lastView = { lat: c.lat, lng: c.lng, zoom: map.getZoom() };
     },
@@ -624,7 +638,7 @@ export default function DriverMap({ onSelectStation, onOpenWallet, onSos, hideCh
           {/* Top: the balance one glance away, and the map tools */}
           <div style={{ top: 'calc(0.75rem + var(--bleed, 0px))' }} className="absolute left-3 right-3 z-[1000] flex items-start justify-between gap-2 pointer-events-none">
             {onOpenWallet && sessions.driver ? (
-              <button onClick={onOpenWallet} aria-label="Кошелёк" data-tour="wallet" className="pointer-events-auto flex items-center gap-2.5 pl-2 pr-4 py-2 rounded-2xl bg-white/95 backdrop-blur shadow-[0_4px_20px_rgba(15,23,42,0.12)]">
+              <button onClick={onOpenWallet} aria-label="Кошелёк" data-tour="wallet" className="pointer-events-auto flex items-center gap-2.5 pl-2 pr-4 py-2 rounded-2xl bg-white/95 shadow-[0_4px_20px_rgba(15,23,42,0.12)]">
                 <span className="w-9 h-9 rounded-xl bg-[#C6F432] text-[#111] grid place-items-center"><Wallet size={18} /></span>
                 <span className="text-left leading-tight">
                   <span className="block text-[11px] text-slate-500">Баланс</span>
@@ -634,10 +648,10 @@ export default function DriverMap({ onSelectStation, onOpenWallet, onSos, hideCh
               </button>
             ) : <span />}
             <div className={`pointer-events-auto flex flex-col gap-2 items-end ${mode === 'ev' ? '' : 'invisible'}`}>
-              <button onClick={() => { setListOpen(v => !v); setShowFilters(false); }} aria-pressed={listOpen} aria-label={listOpen ? 'Показать карту' : 'Станции списком'} className="w-12 h-12 rounded-2xl bg-white/95 backdrop-blur shadow-[0_4px_20px_rgba(15,23,42,0.12)] grid place-items-center text-slate-800">
+              <button onClick={() => { setListOpen(v => !v); setShowFilters(false); }} aria-pressed={listOpen} aria-label={listOpen ? 'Показать карту' : 'Станции списком'} className="w-12 h-12 rounded-2xl bg-white/95 shadow-[0_4px_20px_rgba(15,23,42,0.12)] grid place-items-center text-slate-800">
                 {listOpen ? <MapIcon size={20} /> : <List size={20} />}
               </button>
-              <button onClick={() => setLegend(v => !v)} aria-expanded={legend} aria-label="Что значат значки" data-tour="legend" className="w-12 h-12 rounded-2xl bg-white/95 backdrop-blur shadow-[0_4px_20px_rgba(15,23,42,0.12)] grid place-items-center text-slate-800">
+              <button onClick={() => setLegend(v => !v)} aria-expanded={legend} aria-label="Что значат значки" data-tour="legend" className="w-12 h-12 rounded-2xl bg-white/95 shadow-[0_4px_20px_rgba(15,23,42,0.12)] grid place-items-center text-slate-800">
                 <Info size={20} />
               </button>
               {legend && (

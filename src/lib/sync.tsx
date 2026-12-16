@@ -21,6 +21,8 @@ interface SyncContextValue {
   eventCount: number;
   credentials: DemoCredential[];
   sessions: Record<Portal, Account | null>;
+  /** Portals this device is signed in to whose account is still on its way: no sign-in screen for them yet. */
+  restoring: Portal[];
   refresh: () => Promise<void>;
   login: (
     portal: Portal,
@@ -40,6 +42,18 @@ interface SyncContextValue {
 }
 
 const SyncContext = createContext<SyncContextValue | null>(null);
+
+const PORTALS: Portal[] = ['driver', 'operator', 'admin', 'business', 'api'];
+/** A weak signal: after this long without an answer the driver goes on with the account as last seen here. */
+const RESTORE_WAIT_MS = 2500;
+
+const savedAccount = (portal: Portal) => {
+  try {
+    return JSON.parse(localStorage.getItem(`oc-account-${portal}`) ?? 'null') as Account | null;
+  } catch {
+    return null;
+  }
+};
 
 const EMPTY_SESSIONS: Record<Portal, Account | null> = {
   driver: null,
@@ -97,6 +111,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const [eventCount, setEventCount] = useState(0);
   const [credentials, setCredentials] = useState<DemoCredential[]>([]);
   const [sessions, setSessions] = useState<Record<Portal, Account | null>>(EMPTY_SESSIONS);
+  const [restoring, setRestoring] = useState<Portal[]>(() => PORTALS.filter(p => tokenStore.has(p)));
   const [lastError, setLastError] = useState<string | null>(null);
 
   // refresh() is stable, so it reads the signed-in portals through a ref.
@@ -107,6 +122,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   // Coalesces the refetches triggered by bursts of incoming events.
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // State asked for together with the account on start, so a signed-in driver does not wait for one and then the other.
+  const early = useRef(new Map<Portal, Promise<PlatformState>>());
 
   /**
    * The server scopes state to each token, so a browser signed into several
@@ -117,7 +134,11 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     try {
       const portals = (Object.keys(sessionsRef.current) as Portal[]).filter(p => sessionsRef.current[p]);
       const settled = portals.length
-        ? await Promise.allSettled(portals.map(p => apiClient.getState(p)))
+        ? await Promise.allSettled(portals.map(p => {
+            const asked = early.current.get(p);
+            early.current.delete(p);
+            return asked ?? apiClient.getState(p);
+          }))
         : [];
       const snapshots = settled.flatMap(r => (r.status === 'fulfilled' ? [r.value] : []));
       setState(snapshots.length ? mergeStates(snapshots) : await apiClient.getState());
@@ -127,10 +148,12 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Signing in or out changes what this browser may see.
+  // Signing in or out changes what this browser may see. While a kept sign-in is being
+  // restored nothing is asked for as a stranger: that answer would be thrown away.
+  const waiting = restoring.length > 0 && !portalKey;
   useEffect(() => {
-    void refresh();
-  }, [portalKey, refresh]);
+    if (!waiting) void refresh();
+  }, [portalKey, waiting, refresh]);
 
   const scheduleRefresh = useCallback(() => {
     if (refreshTimer.current) return;
@@ -140,18 +163,26 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     }, 180);
   }, [refresh]);
 
-  // Initial load: shared state, demo credentials, and any still-valid sessions.
+  // Initial load: demo credentials and any still-valid sessions.
   useEffect(() => {
-    void refresh();
-
     apiClient
       .getDemoCredentials()
       .then(setCredentials)
       .catch(() => setCredentials([]));
 
-    const portals: Portal[] = ['driver', 'operator', 'admin', 'business', 'api'];
-    portals.forEach(portal => {
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    PORTALS.forEach(portal => {
       if (!tokenStore.has(portal)) return;
+      const done = () => setRestoring(r => (r.includes(portal) ? r.filter(p => p !== portal) : r));
+      const asked = apiClient.getState(portal);
+      asked.catch(() => undefined);
+      early.current.set(portal, asked);
+      if (portal === 'driver' && savedAccount(portal)) {
+        timers.push(setTimeout(() => {
+          setSessions(s => (s[portal] ? s : { ...s, [portal]: savedAccount(portal) }));
+          done();
+        }, RESTORE_WAIT_MS));
+      }
       apiClient
         .me(portal)
         .then(({ user }) => {
@@ -171,21 +202,19 @@ export function SyncProvider({ children }: { children: ReactNode }) {
             setSessions(s => ({ ...s, [portal]: null }));
             return;
           }
-          try {
-            const saved = JSON.parse(localStorage.getItem(`oc-account-${portal}`) ?? 'null') as Account | null;
-            setSessions(s => ({ ...s, [portal]: saved }));
-          } catch {
-            setSessions(s => ({ ...s, [portal]: null }));
-          }
-        });
+          setSessions(s => ({ ...s, [portal]: savedAccount(portal) }));
+        })
+        .finally(done);
     });
-  }, [refresh]);
+    return () => timers.forEach(clearTimeout);
+  }, []);
 
   // Live channel. One stream per signed-in portal (or one anonymous stream),
   // each opened with a single-use ticket because EventSource cannot send an
   // Authorization header. Streams overlap, so events are de-duplicated by id.
   const seenEventIds = useRef(new Set<string>());
   useEffect(() => {
+    if (waiting) return;
     let closed = false;
     const sources = new Set<EventSource>();
     const timers = new Set<ReturnType<typeof setTimeout>>();
@@ -252,7 +281,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       timers.forEach(t => clearTimeout(t));
       if (refreshTimer.current) clearTimeout(refreshTimer.current);
     };
-  }, [portalKey, scheduleRefresh]);
+  }, [portalKey, waiting, scheduleRefresh]);
 
   // Drives the server-side meter for whichever session is running, so every
   // portal watching it sees energy and cost climb. One ticker per browser is
@@ -329,6 +358,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       eventCount,
       credentials,
       sessions,
+      restoring,
       refresh,
       login,
       verify2fa,
@@ -338,7 +368,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       actions: apiClient,
       lastError,
     }),
-    [state, connection, events, eventCount, credentials, sessions, refresh, login, verify2fa, loginWithOtp, requestOtp, logout, adoptSession, updateAccount, lastError],
+    [state, connection, events, eventCount, credentials, sessions, restoring, refresh, login, verify2fa, loginWithOtp, requestOtp, logout, adoptSession, updateAccount, lastError],
   );
 
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;

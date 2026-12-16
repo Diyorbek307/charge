@@ -198,6 +198,8 @@ function ChargeHero({ battery, target }: { battery: number; target: number }) {
   const C = 2 * Math.PI * R;
   const tick = ((target / 100) * 360 - 90) * (Math.PI / 180);
   const charging = pct < 99.5;
+  // The arc moves in quarter-percent steps: its blurred glow is redrawn only when it has really grown, not on every tick of the clock.
+  const drawn = Math.round(pct * 4) / 4;
   return (
     <div className="relative mt-4 mx-auto w-[264px] select-none" aria-hidden="true">
       <div className="absolute inset-x-[-30px] top-[6%] h-[78%] rounded-full blur-3xl pg-ring-breathe" style={{ background: 'radial-gradient(closest-side, rgba(198,244,50,.32), rgba(198,244,50,0))' }} />
@@ -237,18 +239,24 @@ function ChargeHero({ battery, target }: { battery: number; target: number }) {
           {/* Track and the charge so far */}
           <circle r={R} fill="none" stroke="#ffffff" strokeOpacity=".07" strokeWidth="20" />
           <circle r={R} fill="none" stroke="#C6F432" strokeOpacity=".55" strokeWidth="22" strokeLinecap="round" filter="url(#pg-glow)"
-            strokeDasharray={C} strokeDashoffset={C * (1 - pct / 100)} transform="rotate(-90)" style={{ transition: 'stroke-dashoffset 1s linear' }} />
+            strokeDasharray={C} strokeDashoffset={C * (1 - drawn / 100)} transform="rotate(-90)" style={{ transition: 'stroke-dashoffset 1s linear' }} />
           <circle r={R} fill="none" stroke="url(#pg-arc)" strokeWidth="20" strokeLinecap="round"
-            strokeDasharray={C} strokeDashoffset={C * (1 - pct / 100)} transform="rotate(-90)" style={{ transition: 'stroke-dashoffset 1s linear' }} />
-          {/* A moving shine along the arc while charging */}
-          {charging && <circle r={R} fill="none" stroke="#ffffff" strokeOpacity=".5" strokeWidth="6" strokeLinecap="round" strokeDasharray={`10 ${C - 10}`} className="pg-ring-shine" />}
+            strokeDasharray={C} strokeDashoffset={C * (1 - drawn / 100)} transform="rotate(-90)" style={{ transition: 'stroke-dashoffset 1s linear' }} />
           {/* Where the charge stops */}
           {target < 100 && <line x1={Math.cos(tick) * (R - 14)} y1={Math.sin(tick) * (R - 14)} x2={Math.cos(tick) * (R + 14)} y2={Math.sin(tick) * (R + 14)} stroke="#ffffff" strokeOpacity=".85" strokeWidth="3" strokeLinecap="round" />}
           {/* The dark glass centre */}
           <circle r="80" fill="url(#pg-core)" stroke="#C6F432" strokeOpacity=".25" />
           <path d="M-62 -30 A70 70 0 0 1 -24 -66" fill="none" stroke="#ffffff" strokeOpacity=".12" strokeWidth="5" strokeLinecap="round" />
-          <path d="M3 -70 L-9 -51 L-1 -51 L-5 -38 L9 -58 L1 -58 Z" fill="#C6F432" className={charging ? 'pg-bolt' : ''} style={{ filter: 'drop-shadow(0 0 8px rgba(198,244,50,.8))' }} />
         </g>
+      </svg>
+      {/* What moves — the shine round the arc and the flickering bolt — is drawn apart, over the ring: inside it every frame would repaint the whole picture with its blurs. */}
+      {charging && (
+        <svg viewBox="-132 -132 264 264" className="absolute left-0 top-[-10px] w-[264px] h-[264px] pg-ring-shine">
+          <circle r={R} fill="none" stroke="#ffffff" strokeOpacity=".5" strokeWidth="6" strokeLinecap="round" strokeDasharray={`10 ${C - 10}`} />
+        </svg>
+      )}
+      <svg viewBox="-24 -84 48 60" className={`absolute left-[108px] top-[38px] w-[48px] h-[60px] ${charging ? 'pg-bolt' : ''}`}>
+        <path d="M3 -70 L-9 -51 L-1 -51 L-5 -38 L9 -58 L1 -58 Z" fill="#C6F432" style={{ filter: 'drop-shadow(0 0 8px rgba(198,244,50,.8))' }} />
       </svg>
 
       <div className="absolute left-0 right-0 top-[43%] -translate-y-1/2 text-center">

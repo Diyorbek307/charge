@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Marker, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import { Zap, Flame, Fuel, Navigation, X, Clock, Users } from 'lucide-react';
@@ -70,20 +70,29 @@ export function MapModeSwitch({ mode, onChange }: { mode: MapMode; onChange: (m:
   );
 }
 
+/** The lists seen since the app opened: switching back shows one at once, and it refreshes behind. */
+const seen: Partial<Record<FuelKind, FuelStation[]>> = {};
+
 export function useFuelStations(kind: FuelKind | null) {
   const { actions } = useSync();
-  const [list, setList] = useState<FuelStation[] | null>(null);
+  const [lists, setLists] = useState(() => ({ ...seen }));
+  const keep = (k: FuelKind, stations: FuelStation[]) => {
+    seen[k] = stations;
+    setLists({ ...seen });
+  };
   useEffect(() => {
     if (!kind) return;
     let live = true;
-    setList(null);
-    actions.fuelStations(kind).then(r => live && setList(r.stations)).catch(() => live && setList([]));
+    actions.fuelStations(kind).then(r => live && keep(kind, r.stations)).catch(() => live && !seen[kind] && setLists({ ...seen, [kind]: [] }));
     return () => {
       live = false;
     };
   }, [actions, kind]);
-  const replace = (s: FuelStation) => setList(v => v?.map(x => (x.id === s.id ? s : x)) ?? v);
-  return { list, replace };
+  const replace = (s: FuelStation) => {
+    const now = kind && seen[kind];
+    if (now) keep(kind, now.map(x => (x.id === s.id ? s : x)));
+  };
+  return { list: (kind && lists[kind]) ?? null, replace };
 }
 
 const pinCache = new Map<string, L.DivIcon>();
@@ -104,6 +113,13 @@ function fuelIcon(kind: FuelKind, now: FuelStation['now'], selected: boolean) {
   }
   return icon;
 }
+
+/** One pin; drawn again only when its own station or look changes, not with every move of the map. */
+const FuelPin = memo(function FuelPin({ s, kind, selected, onSelect }: { s: FuelStation; kind: FuelKind; selected: boolean; onSelect: (s: FuelStation) => void }) {
+  const at = useMemo<[number, number]>(() => [s.lat, s.lng], [s.lat, s.lng]);
+  const on = useMemo(() => ({ click: () => onSelect(s) }), [s, onSelect]);
+  return <Marker position={at} icon={fuelIcon(kind, s.now, selected)} zIndexOffset={selected ? 1000 : 0} eventHandlers={on} />;
+});
 
 /** The stations in view (and a little around it), at most 150 nearest the centre, so the map stays quick. */
 export function FuelMarkers({ kind, stations, selected, onSelect }: { kind: FuelKind; stations: FuelStation[]; selected: FuelStation | null; onSelect: (s: FuelStation) => void }) {
@@ -138,10 +154,7 @@ export function FuelMarkers({ kind, stations, selected, onSelect }: { kind: Fuel
     .map(x => x.s), [stations, view]);
   return (
     <>
-      {shown.map(s => (
-        <Marker key={s.id} position={[s.lat, s.lng]} icon={fuelIcon(kind, s.now, s.id === selected?.id)} zIndexOffset={s.id === selected?.id ? 1000 : 0}
-          eventHandlers={{ click: () => onSelect(s) }} />
-      ))}
+      {shown.map(s => <FuelPin key={s.id} s={s} kind={kind} selected={s.id === selected?.id} onSelect={onSelect} />)}
     </>
   );
 }

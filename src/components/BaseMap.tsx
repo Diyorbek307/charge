@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { TileLayer, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { MAP_TILES, MAP_ATTRIBUTION, MAP_TILE_CLASS, MAP_STYLE } from '../lib/mapTiles';
+import { loadMapEngine } from '../lib/mapEngine';
 
 /**
  * Our own warm, quiet palette on top of the vector style: paper background,
@@ -49,22 +50,15 @@ export default function BaseMap() {
     if (raster) return;
     let layer: L.Layer | null = null;
     let cancelled = false;
-    // Loaded on demand: the vector engine is large and only maps need it.
-    void Promise.all([
-      import('maplibre-gl'),
-      import('@maplibre/maplibre-gl-leaflet'),
-      import('maplibre-gl/dist/maplibre-gl.css'),
-      // MapLibre 6 runs its worker from a separate file that the bundle does
-      // not inline; point the engine at the copy Vite emits next to it.
-      import('maplibre-gl/dist/maplibre-gl-worker.mjs?url'),
-    ])
-      .then(([ml, , , worker]) => {
+    void loadMapEngine()
+      .then(() => {
         if (cancelled) return;
-        ml.setWorkerUrl(worker.default);
         const gl = (L as unknown as { maplibreGL: (o: object) => L.Layer & { getMaplibreMap: () => import('maplibre-gl').Map } }).maplibreGL({
           style: MAP_STYLE,
           attributionControl: false,
           interactive: false,
+          // Street names appear at once: fading them in kept the engine redrawing the whole map after every move.
+          fadeDuration: 0,
         });
         layer = gl;
         gl.addTo(map);

@@ -697,12 +697,13 @@ export default function DriverApp() {
       {/* Tab bar: a light floating pill; the yellow marker glides to the open tab */}
       {showTabs && (
         <div className="shrink-0 bg-white px-3 pt-1.5 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
-          <nav aria-label="Разделы" className="relative w-full max-w-[560px] mx-auto h-[64px] rounded-[26px] bg-white/90 backdrop-blur-xl border border-slate-100 grid grid-cols-5 items-center shadow-[0_10px_34px_rgba(22,22,26,0.12),0_2px_6px_rgba(22,22,26,0.05)]">
+          <nav aria-label="Разделы" className="relative w-full max-w-[560px] mx-auto h-[64px] rounded-[26px] bg-white/90 border border-slate-100 grid grid-cols-5 items-center shadow-[0_10px_34px_rgba(22,22,26,0.12),0_2px_6px_rgba(22,22,26,0.05)]">
             <TabMarker slot={[0, 1, 3, 4][tabs.findIndex(t => t.id === activeTab)] ?? 0} />
             {[tabs[0], tabs[1], null, tabs[2], tabs[3]].map(tab => {
               if (!tab) {
                 return (
                   <div key="qr" className="relative z-[3] flex justify-center">
+                    <span aria-hidden="true" className="pg-qr-ring" />
                     <button onClick={() => setScreen('qr-scan')} aria-label="Сканировать QR на станции" data-tour="qr"
                       className="pg-qr -mt-9 w-[64px] h-[64px] rounded-[22px] grid place-items-center text-[#111] border-[5px] border-white"
                       style={{ background: 'linear-gradient(145deg,#E2F99A,#8FD61A)', boxShadow: '0 10px 24px rgba(143,214,26,0.55)' }}>

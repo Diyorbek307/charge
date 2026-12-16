@@ -14,7 +14,8 @@ function lazyPage<T extends ComponentType<any>>(load: () => Promise<{ default: T
 
 // Each portal is a large, independent app — load one only when it is opened
 // so the landing page ships a fraction of the bundle.
-const DriverApp = lazyPage(() => import('./components/DriverApp'));
+const loadDriverApp = () => import('./components/DriverApp');
+const DriverApp = lazyPage(loadDriverApp);
 const OperatorApp = lazyPage(() => import('./components/OperatorApp'));
 const AdminApp = lazyPage(() => import('./components/AdminApp'));
 const BusinessApp = lazyPage(() => import('./components/BusinessApp'));
@@ -25,7 +26,9 @@ import { useSync } from './lib/sync';
 import { useFirstRunNeeded } from './lib/firstRun';
 import { greetingDue } from './lib/greeting';
 import { APP_URL, LANDING_URL, appElsewhere, landingElsewhere, inNativeShell, showPhoneFrame } from './lib/site';
-import type { Portal as AuthPortal } from './lib/api';
+import { tokenStore, type Portal as AuthPortal } from './lib/api';
+import { loadMapEngine } from './lib/mapEngine';
+import { MAP_STYLE } from './lib/mapTiles';
 import { inTelegram, telegramInitData } from './lib/telegram';
 import { TopBar } from './lib/topBar';
 // Only what the first screen needs is in the main file: the landing, the
@@ -262,9 +265,11 @@ function PortalGate({
   onBack: () => void;
   children: React.ReactNode;
 }) {
-  const { sessions } = useSync();
+  const { sessions, restoring } = useSync();
   const account = sessions[portal];
   const [enrolled, setEnrolled] = useState(false);
+  // Signed in on this device, the account is on its way: the sign-in form would only flash.
+  if (!account && restoring.includes(portal)) return <PortalLoading />;
   if (!account) {
     return <PortalLogin portal={portal} title={title} subtitle={subtitle} icon={icon} onBack={onBack} />;
   }
@@ -356,6 +361,11 @@ function initialPortal(): Portal {
   return 'selector';
 }
 
+// A signed-in driver: the app's code, then the map's, are fetched along with the account, not after it.
+if (typeof window !== 'undefined' && tokenStore.has('driver') && initialPortal() === 'driver' && !new URLSearchParams(window.location.search).has('share')) {
+  loadDriverApp().then(async () => { if (MAP_STYLE) await loadMapEngine(); }).catch(() => undefined);
+}
+
 /** A shared charge (?share=…) opens on its own page, without signing in. */
 const shareToken = () => {
   try {
@@ -382,7 +392,7 @@ function MainApp() {
   const [splitView, setSplitView] = useState(() => new URLSearchParams(window.location.search).has('split'));
   // Split view embeds the app in iframes; nested chrome there would be noise.
   const embedded = typeof window !== 'undefined' && window.self !== window.top;
-  const { sessions, actions, adoptSession, logout } = useSync();
+  const { sessions, restoring, actions, adoptSession, logout } = useSync();
   // «Выйти из портала» inside Voli Business / Voli Admin signs out: there is no other portal to go to.
   const leave = () => { const shell = shellPortal(); if (shell === 'business' || shell === 'admin') void logout(shell); else setPortal('selector'); };
   const driverSession = sessions.driver;
@@ -455,15 +465,18 @@ function MainApp() {
       {portal === 'selector' && !landingElsewhere() && <Landing />}
       {portal === 'driver' && (
         <div className="h-full flex items-center justify-center relative overflow-clip" style={{ background: !framed ? (darkMode ? '#1f1f1f' : '#ffffff') : 'radial-gradient(ellipse at 50% 30%, #0f1e3a 0%, #080d19 50%, #050810 100%)' }}>
-          {/* Animated ambient orbs */}
-          <div className="absolute pointer-events-none">
-            <div className="anim-orb-1" style={{ position: 'absolute', top: -200, left: -100, width: 500, height: 500, background: 'radial-gradient(circle, rgba(198,244,50,0.12) 0%, transparent 65%)', borderRadius: '50%', filter: 'blur(30px)' }} />
-            <div className="anim-orb-3" style={{ position: 'absolute', bottom: -100, right: -100, width: 400, height: 400, background: 'radial-gradient(circle, rgba(52,211,153,0.08) 0%, transparent 65%)', borderRadius: '50%', filter: 'blur(30px)' }} />
-          </div>
-          {/* Dot grid overlay */}
-          <div className="absolute inset-0 dot-grid opacity-30 pointer-events-none" />
-          {/* Ambient glow behind device */}
-          <div className="absolute w-96 max-w-full h-96 bg-sky-500/8 rounded-full blur-[100px] pointer-events-none" style={{ animation: 'charge-glow 4s ease-in-out infinite' }} />
+          {/* The light behind the phone mock-up. Only there: on a real phone the app covers it whole,
+              and drawing it unseen kept the phone busy (a blurred glow repainted on every frame). */}
+          {framed && (
+            <>
+              <div className="absolute pointer-events-none">
+                <div className="anim-orb-1" style={{ position: 'absolute', top: -200, left: -100, width: 500, height: 500, background: 'radial-gradient(circle, rgba(198,244,50,0.12) 0%, transparent 65%)', borderRadius: '50%', filter: 'blur(30px)' }} />
+                <div className="anim-orb-3" style={{ position: 'absolute', bottom: -100, right: -100, width: 400, height: 400, background: 'radial-gradient(circle, rgba(52,211,153,0.08) 0%, transparent 65%)', borderRadius: '50%', filter: 'blur(30px)' }} />
+              </div>
+              <div className="absolute inset-0 dot-grid opacity-30 pointer-events-none" />
+              <div className="absolute w-96 max-w-full h-96 bg-sky-500/8 rounded-full blur-[100px] pointer-events-none" style={{ boxShadow: '0 0 60px rgba(52,211,153,0.5), 0 0 120px rgba(52,211,153,0.2)', animation: 'charge-glow 4s ease-in-out infinite' }} />
+            </>
+          )}
           {/* Mobile device frame */}
           <div className={framed ? 'relative z-10 w-full h-full sm:w-[390px] sm:h-[min(844px,90vh)]' : 'relative z-10 w-full h-full'}>
             {/* Device body — only drawn around the app on wider screens */}
@@ -478,6 +491,8 @@ function MainApp() {
                   {firstRun && driverSession && <FirstRun only={firstRun === 'consent' ? 'consent' : undefined} agreedVersion={driverSession.consent?.version ?? 0} marketing={!!driverSession.consent?.marketing} />}
                   {driverSession ? (
                     <DriverApp />
+                  ) : restoring.includes('driver') ? (
+                    <PortalLoading />
                   ) : (
                     <PortalLogin
                       portal="driver"
