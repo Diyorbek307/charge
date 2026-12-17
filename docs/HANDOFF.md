@@ -484,6 +484,8 @@ npm run build && npx playwright test -c pw.local.tmp.mjs   # браузерны�
 | `src/components/driver/*` | экраны водителя: `DriverAuth`, `Charging`, … |
 | `src/landing/*` | лендинг, логотип (`Logo.tsx`), юр. документы (`legal.ts`) |
 | `src/lib/phrases/{uz,en}.json` | переводы: русская строка → перевод, шаблоны с `{0}` |
+| `public/hamkorlik/` | страница для сетей на узбекском с условиями: voli.uz/hamkorlik/ |
+| `public/hamkorlik/texnik/` | техническая презентация для сетей (узбекский и `/ru/`): voli.uz/hamkorlik/texnik/. Файлы собраны, руками не править: исходники и сборка в `marketing/partners/texnik-src/` (не в git), `node build.cjs` |
 | `scripts/make-brand-assets.mjs` | иконки, фавикон, заставки, картинка для ссылок |
 | `codemagic.yaml`, `android/`, `ios/` | сборки для магазинов |
 
