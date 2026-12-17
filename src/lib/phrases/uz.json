@@ -892,7 +892,6 @@
 "Водители заряжаются сейчас и платят в течение {0} дней. Каждый старт подтверждается лицом. Фото не показывается — только факт проверки.": "Haydovchilar hozir zaryadlaydi va {0} kun ichida to‘laydi. Har bir boshlash yuz bilan tasdiqlanadi. Surat ko‘rsatilmaydi — faqat tekshiruv fakti.",
 "Водители не смогут начать зарядку на станциях {0}. Приостановить?": "Haydovchilar {0} stansiyalarida zaryadlashni boshlay olmaydi. To‘xtatilsinmi?",
 "Водители пополняют баланс вашей сети — деньги поступают в вашу кассу. Здесь всё, что прошло, и комиссия Voli за период.": "Haydovchilar tarmog‘ingiz balansini to‘ldiradi — pul kassangizga tushadi. Bu yerda o‘tgan hamma narsa va davr uchun Voli komissiyasi.",
-"Водители, которые заряжались на ваших станциях за 30 дней · телефоны скрыты по правилам платформы": "So‘nggi 30 kunda stansiyalaringizda zaryadlangan haydovchilar · telefon raqamlari platforma qoidalariga ko‘ra yashirilgan",
 "Водитель": "Haydovchi",
 "Водитель пишет, что зарядка не запустилась": "Haydovchi zaryadlash boshlanmaganini yozmoqda",
 "Водитель платит из кошелька Voli, сети — выплата за вычетом комиссии.": "Haydovchi Voli hamyonidan to‘laydi, tarmoqqa — komissiya chegirilgan to‘lov.",
@@ -1374,7 +1373,6 @@
 "Имя": "Ism",
 "Имя владельца": "Egasining ismi",
 "Имя и фамилия": "Ism va familiya",
-"Имя, автомобиль или город": "Ism, avtomobil yoki shahar",
 "Имя, отдел или машина": "Ism, bo‘lim yoki mashina",
 "Имя, телефон, авто или город": "Ism, telefon, avtomobil yoki shahar",
 "Инвойс": "Invoys",
@@ -1703,7 +1701,7 @@
 "Наибольший рост:": "Eng katta o‘sish:",
 "Найденные станции": "Topilgan stansiyalar",
 "Найдено станций:": "Topilgan stansiyalar:",
-"Найдите его сессию в разделе «Сессии» или оповещение в «Оповещениях». Неудачные запуски видны в аналитике станции. Если разъём завис — команда «Разблокировать» в «Интеграции».": "Uning seansini «Seanslar» bo‘limida yoki ogohlantirishni «Ogohlantirishlar»da toping. Muvaffaqiyatsiz ishga tushirishlar stansiya tahlilida ko‘rinadi. Ulagich qotib qolsa — «Integratsiya»dagi «Blokdan chiqarish» buyrug‘i.",
+"Спросите номер сессии из его чека или станцию и время и найдите её в разделе «Сессии» или оповещение в «Оповещениях». Неудачные запуски видны в аналитике станции. Если разъём завис — команда «Разблокировать» в «Интеграции».": "Chekdagi seans raqamini yoki stansiya va vaqtni so‘rang va seansni «Seanslar» bo‘limida yoki ogohlantirishni «Ogohlantirishlar»da toping. Muvaffaqiyatsiz ishga tushirishlar stansiya tahlilida ko‘rinadi. Ulagich qotib qolsa — «Integratsiya»dagi «Blokdan chiqarish» buyrug‘i.",
 "Найдите код на корпусе станции": "Kodni stansiya korpusidan toping",
 "Найдите код на корпусе устройства": "Kodni qurilma korpusidan toping",
 "Найдите станцию на карте или отсканируйте QR-код на ней → «Начать зарядку» → выберите разъём и способ оплаты → подтвердите. Подключите кабель к машине — зарядка начнётся, когда станция её подтвердит.": "Xaritada stansiyani toping yoki undagi QR-kodni skanerlang → «Zaryadlashni boshlash» → ulagich va to‘lov usulini tanlang → tasdiqlang. Kabelni mashinaga ulang — stansiya tasdiqlagach zaryadlash boshlanadi.",
@@ -2624,7 +2622,6 @@
 "Сессии": "Seanslar",
 "Сессии legend icon": "Seanslar legend icon",
 "Сессии зарядки": "Zaryadlash seanslari",
-"Сессии и выручка своих станций, клиенты с маскированными телефонами": "O‘z stansiyalari seanslari va daromadi, telefonlari yashirilgan mijozlar",
 "Сессии по часам суток": "Sutka soatlari bo‘yicha seanslar",
 "Сессии сегодня": "Bugungi seanslar",
 "Сессий": "Seanslar",
@@ -5000,5 +4997,9 @@
 "Оповещение — только по своей станции": "Ogohlantirish faqat o‘z stansiyangiz bo‘yicha",
 "Слишком большой запрос": "So‘rov juda katta",
 "Ошибка на сервере — попробуйте ещё раз": "Serverda xatolik — qayta urinib ko‘ring",
-"Аккаунт заблокирован — обратитесь в поддержку": "Akkaunt bloklangan — qo‘llab-quvvatlash xizmatiga murojaat qiling"
+"Аккаунт заблокирован — обратитесь в поддержку": "Akkaunt bloklangan — qo‘llab-quvvatlash xizmatiga murojaat qiling",
+"Водители, которые заряжались на ваших станциях за 30 дней · вместо имени показан номер, личные данные Voli не передаёт": "So‘nggi 30 kunda stansiyalaringizda zaryadlangan haydovchilar · ism o‘rniga raqam ko‘rsatiladi, Voli shaxsiy ma’lumotlarni bermaydi",
+"Номер водителя": "Haydovchi raqami",
+"Сессии и выручка своих станций, водители под номерами, без имени и телефона": "O‘z stansiyalari seanslari va daromadi, haydovchilar raqam bilan, ism va telefonsiz",
+"Водитель №{0}": "Haydovchi №{0}"
 }

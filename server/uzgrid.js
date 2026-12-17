@@ -302,8 +302,13 @@ const accountByToken = uid => db.data.accounts.find(a => a.portal === 'driver' &
 async function ensureToken(account) {
   const st = state();
   const uid = tokenUid(account);
+  // Tokens used to be registered with the driver's name: each is written again, without it, on the next start.
+  if (!st.namelessTokens) {
+    st.tokens = [];
+    st.namelessTokens = true;
+  }
   if (st.tokens.includes(uid)) return uid;
-  await call(`/tokens/${encodeURIComponent(uid)}`, { method: 'PUT', body: { valid: true, type: 'APP_USER', contract_id: uid, visual_number: String(account.name ?? '').slice(0, 64) || undefined } });
+  await call(`/tokens/${encodeURIComponent(uid)}`, { method: 'PUT', body: { valid: true, type: 'APP_USER', contract_id: uid, visual_number: uid } });
   st.tokens.push(uid);
   db.save();
   return uid;

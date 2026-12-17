@@ -131,6 +131,7 @@ describe('Network API and map-only networks', () => {
     assert.equal(commands[0].signed, true, 'the command signature did not verify');
     assert.equal(commands[0].station, 'S1');
     assert.equal(commands[0].connector, 'A');
+    assert.deepEqual(Object.keys(commands[0].driver), ['id'], 'the network was told more than the driver’s id');
     const session = await until(async () => (await call('/state', { token })).data.sessions.find(s => s.status === 'active' && s.stationId === st.id), 'the network to report the charge');
     assert.equal(session.source, 'network');
     assert.equal((await net('/sessions/N-1', 'POST', { event: 'meter', kwh: 3.2 })).data.energy, 3.2);

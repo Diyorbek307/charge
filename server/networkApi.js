@@ -277,7 +277,7 @@ setRoaming({
   isRoaming: station => !!operatorOf(station),
   startRemote: async (station, connector, account) => {
     const op = operatorOf(station);
-    return command(op, { type: 'start', commandId: crypto.randomBytes(8).toString('hex'), station: station.ext.ref, connector: connector.ext.ref, driver: { id: account.id, name: account.name } });
+    return command(op, { type: 'start', commandId: crypto.randomBytes(8).toString('hex'), station: station.ext.ref, connector: connector.ext.ref, driver: { id: account.id } });
   },
   stopRemote: async session => {
     const op = db.byId('operators', session.networkOperatorId);

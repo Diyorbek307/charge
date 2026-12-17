@@ -73,7 +73,8 @@ export interface Analytics {
   cities: { city: string; stations: number; connectors: number; sessions: number; revenue: number; energy: number }[];
   operators: OperatorStat[];
   monthly: { month: string; sessions: number; energy: number; revenue: number; commission: number }[];
-  customers?: { id: string; name: string; phone: string; car: string; city: string; sessions: number; spent: number; energy: number; last: string; stations: number }[];
+  /** Phone, car and city are the admin's; a network gets the driver's number as `name` and nothing else. */
+  customers?: { id: string; name: string; phone?: string; car?: string; city?: string; sessions: number; spent: number; energy: number; last: string; stations: number }[];
   employees?: { id: string; name: string; dept: string; vehicle: string; phone?: string | null; linked?: boolean; limit: number; spentMonth: number; sessions: number; energy: number; spent: number }[];
   departments?: { dept: string; spent: number; sessions: number }[];
   trips?: Trip[];

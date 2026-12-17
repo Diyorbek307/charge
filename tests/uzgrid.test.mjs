@@ -193,6 +193,7 @@ describe('UZGRID hub (Vendor API)', () => {
     assert.equal(started.status, 202, JSON.stringify(started.data));
     assert.ok([...hub.tokens.keys()].some(k => k.startsWith('VOLI-')), 'the driver token was registered');
     assert.ok([...hub.tokens.keys()].every(k => k.length <= 20), 'stations accept a token of at most 20 characters');
+    assert.ok([...hub.tokens].every(([uid, t]) => t.visual_number === uid), 'the hub was told the driver’s name');
     const session = await until(async () => (await call('/state', { token })).data.sessions.find(s => s.status === 'active' && s.stationId === st.id), 'transaction.started');
     assert.equal(session.source, 'uzgrid');
     assert.equal(session.price, 2200);

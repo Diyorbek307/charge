@@ -1,6 +1,7 @@
 import { DEFAULT_COMMISSION } from './commission.js';
 import { db } from './db.js';
 import { orgOf } from './org.js';
+import { driverCode } from './networkView.js';
 import { OPERATORS as DEMO_NETWORKS } from './history.js';
 
 /**
@@ -98,9 +99,6 @@ const groupBy = (list, key) => {
   }
   return m;
 };
-
-/** Masks a phone for viewers who should not see it in full. */
-export const maskPhone = p => (p ? `${p.slice(0, 6)} ${p.slice(6, 8)} ••• •• ${p.slice(-2)}` : '');
 
 function scopeSessions(viewer) {
   const all = db.data.sessions;
@@ -404,7 +402,7 @@ export function analyticsFor(viewer, { days = 30 } = {}) {
     };
   }
 
-  // Customers: full contact for the admin, masked for operators.
+  // Customers: full contact for the admin; a network gets numbers, no name, phone or car (server/networkView.js).
   if (viewer?.portal === 'admin' || viewer?.portal === 'operator') {
     const customers = new Map((db.data.customers ?? []).map(c => [c.id, c]));
     const rows = new Map();
@@ -419,19 +417,10 @@ export function analyticsFor(viewer, { days = 30 } = {}) {
     }
     result.customers = [...rows.values()]
       .map(r => {
+        const use = { sessions: r.sessions, spent: r.spent, energy: r.energy, last: r.last, stations: r.stations.size };
+        if (viewer.portal !== 'admin') return { id: r.id, name: driverCode(r.id), ...use };
         const c = customers.get(r.id) ?? db.byId('accounts', r.id);
-        return {
-          id: r.id,
-          name: c?.name ?? r.id,
-          phone: viewer.portal === 'admin' ? c?.phone ?? c?.login ?? '' : maskPhone(c?.phone ?? c?.login ?? ''),
-          car: c?.car ?? '',
-          city: c?.city ?? '',
-          sessions: r.sessions,
-          spent: r.spent,
-          energy: r.energy,
-          last: r.last,
-          stations: r.stations.size,
-        };
+        return { id: r.id, name: c?.name ?? r.id, phone: c?.phone ?? c?.login ?? '', car: c?.car ?? '', city: c?.city ?? '', ...use };
       })
       .sort((a, b) => b.spent - a.spent);
   }

@@ -47,6 +47,7 @@ const tooMany = (res, r, text = 'Слишком много попыток — п
 };
 import { PLUS, plusActive, plusFor, subscribePlus, cancelPlus, plusOverview } from './plus.js';
 import { fleetPlanFor, setFleetPlan, fleetDiscount, fleetPriority, fleetDriverReport } from './fleet.js';
+import { alertForNetwork, bookingForNetwork, eventForNetwork, queueForNetwork, sessionForNetwork, transactionForNetwork } from './networkView.js';
 import { openWindow, autochargeFor, unlink as unlinkAutocharge } from './autocharge.js';
 
 export const api = express.Router();
@@ -252,6 +253,8 @@ function publicView(event) {
 
 function viewFor(viewer, event) {
   if (entitled(viewer, event)) {
+    // A network sees what happens on its stations, not who the driver is (server/networkView.js).
+    if (viewer.portal === 'operator') return eventForNetwork(event, id => db.byId('accounts', id)?.name ?? null);
     const { scope, ...rest } = event;
     return rest;
   }
@@ -393,11 +396,11 @@ function stateFor(viewer) {
     const ownStations = new Set(d.stations.filter(st => st.operatorId === viewer.orgId).map(st => st.id));
     return {
       ...base,
-      sessions,
-      transactions: txFor(sessions),
-      alerts: d.alerts.filter(a => !a.operatorId || a.operatorId === viewer.orgId),
-      queues: queues.map(q => (ownStations.has(q.stationId) ? q : anonQueue(q))),
-      bookings: activeBookings.map(b => (ownStations.has(b.stationId) ? b : anonBooking(b))),
+      sessions: sessions.map(sessionForNetwork),
+      transactions: txFor(sessions).map(transactionForNetwork),
+      alerts: d.alerts.filter(a => !a.operatorId || a.operatorId === viewer.orgId).map(alertForNetwork),
+      queues: queues.map(q => (ownStations.has(q.stationId) ? queueForNetwork(q) : anonQueue(q))),
+      bookings: activeBookings.map(b => (ownStations.has(b.stationId) ? bookingForNetwork(b) : anonBooking(b))),
     };
   }
 
@@ -2153,7 +2156,10 @@ api.post('/sessions/:id/stop', requireAuth('driver', 'business', 'admin', 'opera
     return res.status(403).json({ error: 'Нет прав на эту сессию' });
   }
   const r = await stopCharge(session, req.account);
-  res.status(r.status).json(r.body);
+  const { session: stopped, transaction, ...rest } = r.body;
+  res.status(r.status).json(
+    req.account.portal !== 'operator' || !stopped ? r.body : { ...rest, session: sessionForNetwork(stopped), ...(transaction ? { transaction: transactionForNetwork(transaction) } : {}) },
+  );
 });
 
 /** Live meter tick so an in-progress session grows for every watching portal. */
@@ -2164,8 +2170,9 @@ api.post('/sessions/:id/tick', requireAuth(), (req, res) => {
   const a = req.account;
   const mayTick = a.portal === 'admin' || session.userId === a.id || (a.portal === 'business' && session.corporate && orgOf(session) === a.orgId) || (a.portal === 'operator' && session.operatorId === a.orgId);
   if (!mayTick) return res.status(404).json({ error: 'Нет активной сессии' });
+  const reply = () => res.json({ session: a.portal === 'operator' ? sessionForNetwork(session) : session });
   // A charge point connected over OCPP owns the meter for its sessions.
-  if (['ocpp', 'ocpi', 'uzgrid', 'network'].includes(session.source)) return res.json({ session });
+  if (['ocpp', 'ocpi', 'uzgrid', 'network'].includes(session.source)) return reply();
 
   const minutes = Math.max(0, (Date.now() - new Date(session.start).getTime()) / 60000);
   session.energy = demoEnergy(session.power ?? 50, minutes);
@@ -2183,7 +2190,7 @@ api.post('/sessions/:id/tick', requireAuth(), (req, res) => {
     ts: new Date().toISOString(),
   }));
 
-  res.json({ session });
+  reply();
 });
 
 // ---------------------------------------------------------------------------

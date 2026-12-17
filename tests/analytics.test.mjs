@@ -82,13 +82,13 @@ describe('analytics', () => {
     assert.ok(a.totals.avgPrice > 600 && a.totals.avgPrice < 3000, `avg price ${a.totals.avgPrice}`);
   });
 
-  test('an operator sees only its own network, with masked customer phones', async () => {
+  test('an operator sees only its own network, and its customers without phones', async () => {
     const a = (await call('/analytics', { token: await login('operator') })).data;
     assert.ok(a.stations.length > 0);
     assert.ok(a.stations.every(s => s.operatorId === 'op-001'));
     assert.deepEqual(a.operators.map(o => o.id), ['op-001']);
     assert.ok(a.customers.length > 0);
-    assert.ok(a.customers.every(c => c.phone.includes('•')), 'operator got a full phone number');
+    assert.ok(a.customers.every(c => !('phone' in c)), 'operator got a phone number');
   });
 
   test('a fleet sees corporate charging and its employees; a driver only their own', async () => {

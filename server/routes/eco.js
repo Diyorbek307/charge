@@ -44,8 +44,8 @@ api.get('/eco/me', requireAuth('driver', 'business'), (req, res) => {
   res.json(ecoFor(req.account.id));
 });
 
-// Drivers' first names are for other Voli users, not for anyone on the internet.
-api.get('/eco/leaderboard', requireAuth(), (req, res) => {
+// Drivers' first names are for other drivers: not for anyone on the internet, nor for a partner network.
+api.get('/eco/leaderboard', requireAuth('driver', 'business', 'admin'), (req, res) => {
   const me = req.account.id;
   const totals = new Map();
   for (const s of db.data.sessions) {

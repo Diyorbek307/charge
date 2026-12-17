@@ -1,6 +1,7 @@
 import { DEFAULT_COMMISSION } from './commission.js';
 import crypto from 'node:crypto';
 import { db } from './db.js';
+import { driverCode } from './networkView.js';
 
 /**
  * Direct settlement: money for a partner network goes straight to that
@@ -187,7 +188,7 @@ export function directReport({ operatorId = null, days = 30 } = {}) {
   const recentLines = ledger()
     .filter(l => (operatorId ? l.operatorId === operatorId : ops.some(o => o.id === l.operatorId)) && Date.parse(l.at) >= since)
     .slice(0, 100)
-    .map(l => ({ ...l, user: db.byId('accounts', l.userId)?.name ?? l.userId, network: db.byId('operators', l.operatorId)?.name ?? l.operatorId }));
+    .map(l => ({ ...l, user: operatorId ? driverCode(l.userId) : db.byId('accounts', l.userId)?.name ?? l.userId, network: db.byId('operators', l.operatorId)?.name ?? l.operatorId }));
   return {
     days: Number(days) || 30,
     rows,

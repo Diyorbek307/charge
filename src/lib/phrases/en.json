@@ -892,7 +892,6 @@
 "Водители заряжаются сейчас и платят в течение {0} дней. Каждый старт подтверждается лицом. Фото не показывается — только факт проверки.": "Drivers charge now and pay within {0} days. Every start is confirmed by face. The photo is never shown — only that the check happened.",
 "Водители не смогут начать зарядку на станциях {0}. Приостановить?": "Drivers won’t be able to start charging at {0} stations. Suspend?",
 "Водители пополняют баланс вашей сети — деньги поступают в вашу кассу. Здесь всё, что прошло, и комиссия Voli за период.": "Drivers top up your network balance — the money goes to your cashbox. Here is everything that came through, and the Voli commission for the period.",
-"Водители, которые заряжались на ваших станциях за 30 дней · телефоны скрыты по правилам платформы": "Drivers who charged at your stations in the last 30 days · phone numbers are masked by platform policy",
 "Водитель": "Driver",
 "Водитель пишет, что зарядка не запустилась": "A driver says charging didn’t start",
 "Водитель платит из кошелька Voli, сети — выплата за вычетом комиссии.": "The driver pays from the Voli wallet; the network gets a payout minus commission.",
@@ -1374,7 +1373,6 @@
 "Имя": "Name",
 "Имя владельца": "Cardholder name",
 "Имя и фамилия": "Full name",
-"Имя, автомобиль или город": "Name, car or city",
 "Имя, отдел или машина": "Name, department or car",
 "Имя, телефон, авто или город": "Name, phone, car or city",
 "Инвойс": "Invoice",
@@ -1703,7 +1701,7 @@
 "Наибольший рост:": "Biggest growth:",
 "Найденные станции": "Found stations",
 "Найдено станций:": "Stations found:",
-"Найдите его сессию в разделе «Сессии» или оповещение в «Оповещениях». Неудачные запуски видны в аналитике станции. Если разъём завис — команда «Разблокировать» в «Интеграции».": "Find the session under “Sessions” or the alert under “Alerts”. Failed starts show in the station’s analytics. If a connector is stuck, use “Unlock” under “Integration”.",
+"Спросите номер сессии из его чека или станцию и время и найдите её в разделе «Сессии» или оповещение в «Оповещениях». Неудачные запуски видны в аналитике станции. Если разъём завис — команда «Разблокировать» в «Интеграции».": "Ask for the session number on the receipt, or the station and time, and find the session under “Sessions” or the alert under “Alerts”. Failed starts show in the station’s analytics. If a connector is stuck, use “Unlock” under “Integration”.",
 "Найдите код на корпусе станции": "Find the code on the station body",
 "Найдите код на корпусе устройства": "Find the code on the device body",
 "Найдите станцию на карте или отсканируйте QR-код на ней → «Начать зарядку» → выберите разъём и способ оплаты → подтвердите. Подключите кабель к машине — зарядка начнётся, когда станция её подтвердит.": "Find a station on the map or scan its QR code → “Start charging” → choose a connector and how to pay → confirm. Plug the cable into the car — charging begins once the station confirms it.",
@@ -2624,7 +2622,6 @@
 "Сессии": "Sessions",
 "Сессии legend icon": "Sessions legend icon",
 "Сессии зарядки": "Charging sessions",
-"Сессии и выручка своих станций, клиенты с маскированными телефонами": "Sessions and revenue of own stations, customers with masked phones",
 "Сессии по часам суток": "Sessions by hour of day",
 "Сессии сегодня": "Sessions today",
 "Сессий": "Sessions",
@@ -5000,5 +4997,9 @@
 "Оповещение — только по своей станции": "Alerts are for your own stations only",
 "Слишком большой запрос": "The request is too large",
 "Ошибка на сервере — попробуйте ещё раз": "Server error — please try again",
-"Аккаунт заблокирован — обратитесь в поддержку": "Account blocked — please contact support"
+"Аккаунт заблокирован — обратитесь в поддержку": "Account blocked — please contact support",
+"Водители, которые заряжались на ваших станциях за 30 дней · вместо имени показан номер, личные данные Voli не передаёт": "Drivers who charged at your stations in the last 30 days · a number is shown instead of a name; Voli does not share personal data",
+"Номер водителя": "Driver number",
+"Сессии и выручка своих станций, водители под номерами, без имени и телефона": "Sessions and revenue of own stations, drivers shown by number, without name or phone",
+"Водитель №{0}": "Driver #{0}"
 }

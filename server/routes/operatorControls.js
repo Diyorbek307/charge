@@ -3,6 +3,7 @@
 import { playMoney } from '../money.js';
 import { db } from '../db.js';
 import { api, emit, findConnector, requireAuth, statsFor } from '../api.js';
+import { alertForNetwork } from '../networkView.js';
 
 // ---------------------------------------------------------------------------
 // Operator / admin controls
@@ -55,7 +56,7 @@ api.post('/alerts/:id/ack', requireAuth('operator', 'admin'), (req, res) => {
     entity: alert.id,
   });
 
-  res.json({ alert, stats: statsFor(req.account) });
+  res.json({ alert: req.account.portal === 'operator' ? alertForNetwork(alert) : alert, stats: statsFor(req.account) });
 });
 
 const SEVERITIES = ['info', 'warning', 'critical'];
