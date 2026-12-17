@@ -245,6 +245,36 @@ a { color: inherit; }
 .lane-core { grid-column: 4; grid-row: 1 / span 4; position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: calc(var(--gap) * 2.2); }
 .core { width: clamp(110px, calc(var(--u) * 13.5), 1000px); aspect-ratio: 1; border-radius: 50%; background: var(--ink-2); border: 4px solid var(--lime); display: grid; place-items: center; box-shadow: 0 0 0 calc(var(--u) * 2.2) rgba(198,244,50,.07); }
 .core img { width: 58%; height: auto; }
+.hub-lead { max-width: 56em; margin-top: calc(var(--gap) * 1.1); }
+.hub { display: grid; grid-template-columns: auto minmax(20px, 1fr) auto minmax(20px, .8fr) auto; align-items: stretch; margin-top: calc(var(--gap) * 2); padding: calc(var(--gap) * 1.8) calc(var(--gap) * 2.6); border-radius: var(--r); background: var(--deep); color: var(--paper); }
+.hub-nets { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-rows: 1fr; gap: calc(var(--gap) * .7); }
+.hub-nets li { display: flex; align-items: center; gap: .6em; padding: .62em 1.1em; border-radius: 999px; border: 1px solid var(--line); background: var(--ink-2); color: var(--soft); font-size: var(--f-small); font-weight: 600; white-space: nowrap; }
+.hub-nets li.me { background: var(--lime); border-color: var(--lime); color: var(--deep); font-weight: 800; }
+.hub-w { width: 100%; height: 0; min-height: 100%; display: block; transform-origin: 0 50%; }
+.hub-w path { fill: none; stroke: var(--lime); stroke-opacity: .32; stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
+.hub-w path.me { stroke-opacity: 1; }
+.hub-n { position: relative; align-self: center; display: grid; justify-items: center; }
+.hub-n b { position: absolute; top: calc(100% + .35em); font-size: var(--f-small); font-weight: 800; white-space: nowrap; }
+.hub-c { width: calc(var(--u) * 7.4); height: calc(var(--u) * 7.4); min-width: 64px; min-height: 64px; border-radius: 50%; display: grid; place-items: center; border: 3px solid var(--lime); background: var(--ink-2); }
+.hub-c .ic { font-size: calc(var(--f-h3) * 1.7); color: var(--lime); }
+.hub-c img { width: 56%; height: auto; display: block; }
+.hub-if { list-style: none; margin: calc(var(--gap) * 2) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--gap) * 2.4); }
+.hub-if li { border-top: 2px solid var(--deep); padding-top: calc(var(--gap) * .9); }
+.hub-if p:last-child { margin: .35em 0 0; font-size: var(--tf); line-height: 1.42; color: #232A0C; }
+.js #rouming .hub-w { transition: transform .7s var(--ease) .75s; }
+.js #rouming .w2 { transition-delay: 1.35s; }
+.js #rouming:not(.in) .hub-w { transform: scaleX(0); }
+@media (max-width: 899px) { .hub { padding: 20px 18px 34px; } }
+@media (max-width: 640px) {
+.hub { margin-top: 20px; padding: 18px 16px 36px 14px; }
+.hub-nets li { padding: .6em .8em; font-size: 13px; }
+.hub-nets .ic { display: none; }
+.hub-c { min-width: 58px; min-height: 58px; }
+.hub-n b { font-size: 12.5px; }
+.hub { grid-template-columns: auto minmax(14px, 1fr) auto minmax(12px, .8fr) auto; }
+.hub-if { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 22px; }
+.hub-if li { padding-top: 12px; }
+}
 .ways { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(var(--gap) * 1.1); margin-top: calc(var(--gap) * 2.4); align-items: stretch; }
 .way { background: var(--card); border: 1px solid #DADDD0; border-radius: var(--r); overflow: hidden; display: flex; flex-direction: column; }
 .way header { background: var(--deep); color: var(--paper); padding: calc(var(--gap) * 1.2) calc(var(--gap) * 1.3); }
@@ -491,7 +521,7 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
     <h2 class="title r" id="h-qisqa" style="--i:0; margin-top:0">Три главных вопроса, коротко</h2>
     <ul class="qa">
       <li class="r" style="--i:2"><p class="q">Это безопасно для нас?</p><p class="a"><b>Да.</b> Станции, программа и ваши клиенты остаются у вас. Voli запускает и останавливает зарядку, когда об этом просит её водитель.</p></li>
-      <li class="r" style="--i:4"><p class="q">Как подключаемся?</p><p class="a"><b>Есть четыре способа.</b> Если у вас своя программа или общий хаб сетей, подключимся через них.</p></li>
+      <li class="r" style="--i:4"><p class="q">Как подключаемся?</p><p class="a"><b>Есть четыре способа.</b> Начинаем с того, что у вас уже есть: станции, платформа или программа.</p></li>
       <li class="r" style="--i:6"><p class="q">Деньги не спишутся по ошибке?</p><p class="a"><b>Счёт идёт по счётчику вашей станции.</b> Пока станция не подтвердила старт, зарядка не открывается и ни у кого ничего не списывается.</p></li>
     </ul>
   </div>
@@ -500,7 +530,7 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
 <section class="slide" id="ulanish" data-title="Способы подключения" aria-labelledby="h-ulanish">
   <div class="wrap">
     <h2 class="title r" id="h-ulanish" style="--i:0; margin-top:0">Что у вас есть, <span class="hl">к тому и подключимся.</span></h2>
-    <div class="lanes" aria-label="Подключение к Voli через станции, платформу, свою программу или хаб">
+    <div class="lanes" aria-label="Подключение к Voli через станции, платформу, свою программу или роуминговую платформу">
       <svg class="wires f" style="--i:6" aria-hidden="true"></svg>
       <div class="lane-n li" data-n style="--i:1"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="m2 22 3-3"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m18 3-4 4h6l-4 4"/></svg></i><div><p class="h3">Только станции</p><p class="small">своего сервера нет</p></div></div>
       <div class="lane-p p" data-p style="--i:3">OCPP 1.6-J</div>
@@ -508,11 +538,30 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
       <div class="lane-p p" data-p style="--i:4">OCPI 2.2.1</div>
       <div class="lane-n li" data-n style="--i:3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg></i><div><p class="h3">Своя программа</p><p class="small">без стандартов</p></div></div>
       <div class="lane-p p" data-p style="--i:5">Voli API</div>
-      <div class="lane-n li" data-n style="--i:4"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg></i><div><p class="h3">Хаб</p><p class="small">общая программа нескольких сетей</p></div></div>
-      <div class="lane-p p" data-p style="--i:6">API хаба</div>
+      <div class="lane-n li" data-n style="--i:4"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg></i><div><p class="h3">Роуминговая платформа</p><p class="small">общая для нескольких сетей</p></div></div>
+      <div class="lane-p p" data-p style="--i:6">Roaming API</div>
       <div class="lane-core p" style="--i:5"><div class="core" data-core><img src="/hamkorlik/texnik/mark.png" alt="Voli"></div><p class="small" style="text-align:center">Водитель видит всё<br>в одном приложении</p></div>
     </div>
     <p class="note r" style="--i:8"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg></i>Пока готовится подключение, станции уже могут стоять на карте: зарядка тогда запускается в вашем приложении.</p>
+  </div>
+</section>
+
+<section class="slide lime" id="rouming" data-title="Роуминговая платформа" aria-labelledby="h-rouming">
+  <div class="wrap">
+    <h2 class="title r" id="h-rouming" style="--i:0; margin-top:0">Что такое роуминговая платформа?</h2>
+    <p class="lead hub-lead r" style="--i:1">Как роуминг в телефоне: одна SIM-карта работает в разных сетях. Здесь станции разных сетей собраны в общей программе, и каждая сеть сама решает, каким приложениям их открыть.</p>
+    <div class="hub r" style="--i:2" role="img" aria-label="Сети подключены к роуминговой платформе, а она к Voli">
+      <ul class="hub-nets" aria-hidden="true"><li class="me"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="m2 22 3-3"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m18 3-4 4h6l-4 4"/></svg></i>Ваша сеть</li><li><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="m2 22 3-3"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m18 3-4 4h6l-4 4"/></svg></i>Другая сеть</li><li><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="m2 22 3-3"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m18 3-4 4h6l-4 4"/></svg></i>Другая сеть</li></ul>
+      <svg class="hub-w w1" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="me" d="M0 16.7 C55 16.7 45 50 100 50"/><path d="M0 50 H100"/><path d="M0 83.3 C55 83.3 45 50 100 50"/></svg>
+      <div class="hub-n" aria-hidden="true"><span class="hub-c"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg></i></span><b>Роуминг</b></div>
+      <svg class="hub-w w2" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="me" d="M0 50 H100"/></svg>
+      <div class="hub-n" aria-hidden="true"><span class="hub-c v"><img src="/hamkorlik/texnik/mark.png" alt=""></span><b>Voli</b></div>
+    </div>
+    <ul class="hub-if">
+      <li class="r" style="--i:5"><p class="h3">Вы уже подключены</p><p>Откройте доступ для Voli. На станциях ничего не меняется.</p></li>
+      <li class="r" style="--i:6"><p class="h3">Не подключены</p><p>Это не обязательно: подключимся одним из трёх других способов.</p></li>
+      <li class="r" style="--i:7"><p class="h3">Не уверены</p><p>Спросите того, кто обслуживает ваши станции, или напишите нам: разберёмся вместе.</p></li>
+    </ul>
   </div>
 </section>
 
@@ -532,10 +581,10 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
         <div><dt>Когда подходит</dt><dd>Программа есть, а OCPI в ней нет</dd></div>
         <div><dt>С вас</dt><dd>Ваш разработчик шлёт три вида запросов и принимает команды</dd></div>
         <div><dt>С Voli</dt><dd>Ключ, техническое описание и помощь на испытаниях</dd></div></dl></article>
-      <article class="way r" style="--i:4"><header><b>Хаб</b><span>общий для сетей</span></header><dl>
-        <div><dt>Когда подходит</dt><dd>Ваши станции уже подключены к хабу</dd></div>
-        <div><dt>С вас</dt><dd>Разрешить доступ для Voli в хабе. На станции ничего не меняется</dd></div>
-        <div><dt>С Voli</dt><dd>Берёт станции, цены и счёт из хаба. В тестовой среде полная зарядка уже пройдена</dd></div></dl></article>
+      <article class="way r" style="--i:4"><header><b>Роуминг</b><span>общая платформа сетей</span></header><dl>
+        <div><dt>Когда подходит</dt><dd>Ваши станции уже на роуминговой платформе</dd></div>
+        <div><dt>С вас</dt><dd>Разрешить на ней доступ для Voli. На станции ничего не меняется</dd></div>
+        <div><dt>С Voli</dt><dd>Берёт с неё станции, цены и счёт. В тестовой среде полная зарядка уже пройдена</dd></div></dl></article>
     </div>
   </div>
 </section>
@@ -543,7 +592,7 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
 <section class="slide perm-slide" id="ruxsat" data-title="Права доступа" aria-labelledby="h-ruxsat">
   <div class="wrap">
     <h2 class="title r" id="h-ruxsat" style="--i:0; margin-top:0">Что Voli может, <span class="hl">а чего не может</span></h2>
-    <p class="lead r" style="--i:1; margin-top:.5em">Если вы подключены через свою программу или хаб:</p>
+    <p class="lead r" style="--i:1; margin-top:.5em">Если вы подключены через свою программу или роуминг:</p>
     <div class="perm">
       <div class="perm-c can li" style="--i:2"><p class="h3 hl">Разрешено</p><ul>
         <li>Показать станцию, цену и свободные места в приложении<span class="sw" style="--n:0"><i></i></span></li>
@@ -603,7 +652,7 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
       <p class="op p" style="--i:6">=</p>
       <div class="fx res p" style="--i:7"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 16H8"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></svg></i><b>Счёт</b><p class="small">В чеке водителя и в вашем кабинете стоят одни и те же кВт·ч.</p></div>
     </div>
-    <p class="note r" style="--i:9"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="m9 15 2 2 4-4"/></svg></i>При подключении через OCPI, Voli API или хаб итоговые кВт·ч и сумма берутся из записи вашей системы.</p>
+    <p class="note r" style="--i:9"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="m9 15 2 2 4-4"/></svg></i>При подключении через OCPI, Voli API или роуминг итоговые кВт·ч и сумма берутся из записи вашей системы.</p>
   </div>
 </section>
 
@@ -616,7 +665,7 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
       <article class="if r" style="--i:3"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m12 15 2 2 4-4"/><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></i>Сообщение пришло дважды</h3><p class="t2">Закрытая зарядка не считается заново, повтор не меняет сумму.</p><span class="stamp" style="--n:2">Считается один раз</span></article>
       <article class="if r" style="--i:4"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></i>У водителя кончились деньги</h3><p class="t2">Voli отправляет станции команду остановки, водитель получает уведомление.</p><span class="stamp" style="--n:3">Остановится сама</span></article>
       <article class="if r" style="--i:5"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg></i>Платёжная система повторила платёж</h3><p class="t2">У каждого платежа свой номер. В кошелёк он попадёт только один раз.</p><span class="stamp" style="--n:4">Без задвоения</span></article>
-      <article class="if r" style="--i:6"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg></i>Хаб не прислал итоговый счёт</h3><p class="t2">Ждём 15 минут. Потом зарядка закрывается по последней цифре счётчика и закреплённой цене.</p><span class="stamp" style="--n:5">Не зависает</span></article>
+      <article class="if r" style="--i:6"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg></i>Итоговый счёт не пришёл</h3><p class="t2">Ждём 15 минут. Потом зарядка закрывается по последней цифре счётчика и закреплённой цене.</p><span class="stamp" style="--n:5">Не зависает</span></article>
     </div>
   </div>
 </section>
@@ -681,7 +730,7 @@ X-Voli-Signature: t=1797508920,
 <s># Подпись не сошлась, команду отклоняйте:</s>
 v1 = HMAC-SHA256(<u>"t.body"</u>, secret)</pre></div>
     </div>
-    <p class="note r" style="--i:5"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg></i>Если подключаетесь через OCPI или хаб, этот код писать не нужно.</p>
+    <p class="note r" style="--i:5"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg></i>Если подключаетесь через OCPI или роуминг, этот код писать не нужно.</p>
   </div>
 </section>
 
