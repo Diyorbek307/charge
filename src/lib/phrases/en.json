@@ -795,6 +795,7 @@
 "Бронь {0} · {1}": "Booking {0} · {1}",
 "Бронь {0} · {1} · {2} · {3} мин": "Booking {0} · {1} · {2} · {3} min",
 "Бронь {0} истекла — водитель не приехал": "Booking {0} expired — the driver did not arrive",
+"Бронь {0} не удалось использовать — разъём был занят или не работал, плата возвращена": "Booking {0} could not be used — the connector was busy or out of order, the fee was refunded",
 "Бронь {0} отменена{1}": "Booking {0} cancelled{1}",
 "Бронь держит разъём за вами 15 минут после назначенного времени и стоит {0} сум. Если отменить до начала окна — плата возвращается на кошелёк.": "A booking holds the connector for 15 minutes after the set time and costs {0} UZS. Cancel before the window opens and the fee goes back to the wallet.",
 "Бронь истекла": "Booking expired",

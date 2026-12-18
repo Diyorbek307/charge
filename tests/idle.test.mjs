@@ -62,4 +62,29 @@ describe('idle fee', () => {
     assert.equal(corp.idle.fee, 0);
     assert.equal(db.data.wallets['u-001'].balance, 50_000);
   });
+
+  test('an older charge whose cable-out never came is not billed when the station reports free later', () => {
+    db.data.wallets['u-001'].balance = 50_000;
+    db.data.wallets['u-002'] = { ...(db.data.wallets['u-002'] ?? {}), balance: 50_000 };
+    const first = plant(120); // its "cable out" was lost
+    const next = plant(20, { userId: 'u-002' }); // someone charged there since
+    settleIdle(next.stationId, next.connectorId);
+    assert.equal(next.idle.billed, 5);
+    // The station reports the connector free again, an hour later or after a reboot.
+    settleIdle(first.stationId, first.connectorId);
+    assert.equal(first.idle, undefined, 'the first driver left long ago: no fee');
+    assert.equal(db.data.wallets['u-001'].balance, 50_000);
+  });
+
+  test('a charge still running on the connector is never billed for idling', () => {
+    db.data.wallets['u-001'].balance = 50_000;
+    const done = plant(60);
+    const running = plant(0, { status: 'active', end: null });
+    settleIdle(done.stationId, done.connectorId);
+    assert.equal(done.idle, undefined);
+    assert.equal(running.idle, undefined);
+    assert.equal(db.data.wallets['u-001'].balance, 50_000);
+    running.status = 'completed';
+    running.end = new Date().toISOString();
+  });
 });

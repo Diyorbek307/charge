@@ -29,6 +29,9 @@ const carry = (from, into) => {
  * mid-write never leaves a truncated database. Fine for local development;
  * on Render's free tier the disk is wiped on every restart.
  */
+/** Collections looked up by id on every request: kept in an index (see #indexed). */
+const INDEXED = new Set(['accounts', 'sessions']);
+
 class FileStore {
   describe() {
     return `file ${DB_FILE}`;
@@ -454,7 +457,49 @@ class Database {
   }
 
   byId(collection, id) {
+    if (INDEXED.has(collection)) return this.#indexed(collection, id);
     return this.find(collection, item => item.id === id);
+  }
+
+  /**
+   * Accounts and charges by id without scanning them all: every request looks
+   * one up. The index is only a hint. A hit is checked against the item, a list
+   * that was replaced (filter) is indexed again, and a miss falls back to the
+   * scan. Nothing removes accounts or charges in place (splice), so a hit is
+   * never a removed one.
+   */
+  #indexes = new Map(); // collection -> { list, map: id -> item }
+  #indexed(collection, id) {
+    const list = this.all(collection);
+    let ix = this.#indexes.get(collection);
+    if (!ix || ix.list !== list) {
+      const map = new Map();
+      for (const item of list) if (!map.has(item.id)) map.set(item.id, item);
+      ix = { list, map };
+      this.#indexes.set(collection, ix);
+    }
+    const hit = ix.map.get(id);
+    if (hit && hit.id === id) return hit;
+    // Added since (insert puts new ones first), or not there at all.
+    const found = list.find(item => item.id === id) ?? null;
+    if (found) ix.map.set(id, found);
+    return found;
+  }
+
+  /** A sign-in by its stored hash, the same way: revokeToken marks what it takes out. */
+  #tokenIndex = { list: null, map: new Map() };
+  #tokenByHash(hash) {
+    const list = this.data.tokens;
+    if (this.#tokenIndex.list !== list) {
+      const map = new Map();
+      for (const t of list) if (!map.has(t.token)) map.set(t.token, t);
+      this.#tokenIndex = { list, map };
+    }
+    const hit = this.#tokenIndex.map.get(hash);
+    if (hit && !hit.revoked && hit.token === hash) return hit;
+    const found = list.find(t => t.token === hash) ?? null;
+    if (found) this.#tokenIndex.map.set(hash, found);
+    return found;
   }
 
   insert(collection, doc) {
@@ -507,7 +552,7 @@ class Database {
     // A plain-text token from before hashing was 48 hex characters. A stored hash
     // (64) must never work as a token itself, or a leaked backup would sign anyone in.
     const legacy = String(raw).length !== 64 ? this.data.tokens.find(t => t.token === raw && t.token.length !== 64) : null;
-    const entry = this.data.tokens.find(t => t.token === hash) ?? legacy;
+    const entry = this.#tokenByHash(hash) ?? legacy;
     if (entry && entry.token !== hash) {
       entry.token = hash;
       this.save();
@@ -539,6 +584,7 @@ class Database {
     const hash = hashToken(token);
     const i = this.data.tokens.findIndex(t => t.token === hash || t.token === token);
     if (i >= 0) {
+      this.data.tokens[i].revoked = true;
       this.data.tokens.splice(i, 1);
       this.save();
     }

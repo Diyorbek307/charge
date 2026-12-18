@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { db, publicAccount, twoFactorRequired, REAL_SERVER as PRODUCTION, DEMO_STAFF } from './db.js';
 import { tokenOf, clearSessionCookie } from './session.js';
-import { alertsStatus, testAlert } from './alerts.js';
+import { alertsStatus, testAlert, alertTeam } from './alerts.js';
 import { fcmConfigured } from './fcm.js';
 import { DEMO_ACCOUNTS } from './seed.js';
 import { invitedLogin, invitedAccount, refuseUninvited } from './inviteOnly.js';
@@ -344,7 +344,8 @@ function stateFor(viewer) {
     ...d.bookings.filter(b => b.userId === v.id),
     ...activeBookings.filter(b => b.userId !== v.id).map(anonBooking),
   ];
-  const publicOperators = d.operators.filter(o => !testNetwork(o) || seesTestNetworks(viewer)).map(({ id, name, logo, stations, evse, status, integration, since, region }) => ({
+  // The networks a viewer may see: like their stations, the demo ones go once money is real, test ones but for testers.
+  const publicOperators = d.operators.filter(o => viewer?.portal === 'admin' || (!demoStationHidden({ operatorId: o.id }) && (!testNetwork(o) || seesTestNetworks(viewer)))).map(({ id, name, logo, stations, evse, status, integration, since, region }) => ({
     id, name, logo, stations, evse, status, integration, since, region,
   }));
   const txFor = sessions => {
@@ -503,6 +504,27 @@ function platformForApp() {
   return { ...p, topup: { ...p.topup, providers: p.topup.providers.filter(topupReady) }, preview: playMoney() };
 }
 
+/**
+ * Each person's own notifications, kept apart from the shared feed: that one
+ * holds the last 300 events of everyone, so with many drivers a person's
+ * top-up or charge left it within minutes and «Уведомления» went empty.
+ */
+const INBOX_KEEP = 60;
+function keepForOwner(event) {
+  const owner = event.scope?.userId;
+  if (!owner || event.type === 'auth.login') return;
+  const box = ((db.data.inbox ??= {})[owner] ??= []);
+  box.unshift(event);
+  if (box.length > INBOX_KEEP) box.length = INBOX_KEEP;
+}
+/** A person's events, newest first: their own box, plus what the shared feed still has from before it existed. */
+function ownEvents(userId) {
+  const box = db.data.inbox?.[userId] ?? [];
+  const seen = new Set(box.map(e => e.id));
+  const older = db.data.events.filter(e => e.scope?.userId === userId && !seen.has(e.id));
+  return older.length ? [...box, ...older].sort((a, b) => b.ts.localeCompare(a.ts)) : box;
+}
+
 function emit({ type, portal, actor, message, entity = null, payload = {} }) {
   if (payload?.simulated) {
     const live = withScope({ id: `sim-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, type, portal, actor, message, entity, payload, ts: new Date().toISOString() });
@@ -522,6 +544,7 @@ function emit({ type, portal, actor, message, entity = null, payload = {} }) {
   event.scope = scopeOf(event);
   db.data.events.unshift(event);
   if (db.data.events.length > 300) db.data.events.length = 300;
+  keepForOwner(event);
   recordAudit(event);
   recordDeliveries(event);
   db.save();
@@ -1130,7 +1153,7 @@ api.post('/auth/password', requireAuth(), async (req, res) => {
 api.get('/notifications', requireAuth(), (req, res) => {
   const limit = Math.min(Number(req.query.limit) || 50, 100);
   // Their own sign-ins are not news: each one would pile up as «… вошёл в Driver App». Devices are in «Безопасность».
-  res.json(db.data.events.filter(e => e.type !== 'auth.login' && entitled(req.account, e) && e.scope?.userId === req.account.id).slice(0, limit).map(e => viewFor(req.account, e)));
+  res.json(ownEvents(req.account.id).filter(e => e.type !== 'auth.login' && entitled(req.account, e) && e.scope?.userId === req.account.id).slice(0, limit).map(e => viewFor(req.account, e)));
 });
 
 /**
@@ -1579,12 +1602,49 @@ api.get('/state', (req, res) => {
 /** Midnight in Tashkent (UTC+5, no DST) for "today" figures. */
 const todayStart = () => Math.floor((Date.now() + 5 * 3600_000) / 86400_000) * 86400_000 - 5 * 3600_000;
 
+/**
+ * Today's charges and the running ones, without reading the whole history on
+ * every start and stop: new charges come in at the front of the list (insert),
+ * so only those are looked at; a replaced list or a new day reads it all again.
+ */
+let dayIndex = { list: null, since: 0, len: 0, seen: new WeakSet(), today: [], running: [] };
+function sessionsNow(since) {
+  const all = db.data.sessions;
+  const ix = dayIndex;
+  if (ix.list === all && ix.since === since && all.length >= ix.len) {
+    const added = all.length - ix.len;
+    let fresh = 0;
+    while (fresh < added && !ix.seen.has(all[fresh])) fresh++;
+    if (fresh === added) {
+      for (let i = 0; i < added; i++) {
+        const s = all[i];
+        ix.seen.add(s);
+        if (startOf(s) >= since) ix.today.push(s);
+        if (s.status === 'active') ix.running.push(s);
+      }
+      ix.len = all.length;
+      ix.running = ix.running.filter(s => s.status === 'active');
+      return ix;
+    }
+  }
+  const seen = new WeakSet();
+  const today = [];
+  const running = [];
+  for (const s of all) {
+    seen.add(s);
+    if (startOf(s) >= since) today.push(s);
+    if (s.status === 'active') running.push(s);
+  }
+  dayIndex = { list: all, since, len: all.length, seen, today, running };
+  return dayIndex;
+}
+
 function computeStats() {
   const d = db.data;
   const since = todayStart();
-  const active = d.sessions.filter(s => s.status === 'active');
-  // Each start parsed once (startOf): this runs on every start and stop.
-  const today = d.sessions.filter(s => startOf(s) >= since);
+  const now = sessionsNow(since);
+  const active = now.running;
+  const today = now.today;
   const completed = today.filter(s => s.status === 'completed');
   const evseTotal = d.stations.reduce((n, s) => n + s.connectors.length, 0);
   const evseOnline = d.stations.reduce(
@@ -1966,6 +2026,17 @@ api.post('/sessions/start', requireAuth('driver', 'business', 'admin'), async (r
  * Closes a session and settles it. Energy comes from the charge point's meter
  * when it reports one, otherwise from the demo charging curve.
  */
+/**
+ * The most a charge can bill: what the connector gives in the time it ran, with
+ * room for a late or rounded record, never under 60 kWh (a short charge whose
+ * record came late is not cut), never over 300 kWh (more than any car holds).
+ */
+export const MAX_SESSION_KWH = 300;
+export function sessionEnergyCeiling(powerKw, minutes) {
+  const physical = (Number(powerKw) > 0 ? Number(powerKw) : 350) * (minutes / 60) * 1.2 + 1;
+  return round(Math.min(MAX_SESSION_KWH, Math.max(60, physical)), 1);
+}
+
 export function completeSession(session, actor, { energyKwh = null, simulated = false, cost: billed = null } = {}) {
   // Billed once, whatever asks twice: a network resending its final record,
   // a stop racing the station's own report. The second call changes nothing.
@@ -1975,10 +2046,33 @@ export function completeSession(session, actor, { energyKwh = null, simulated = 
   const minutes = Math.max(1, (Date.now() - new Date(session.start).getTime()) / 60000);
   // Demo charging curve: what a car really draws (DC tapers, AC is capped by
   // the onboard charger), capped at 80 kWh so short demos stay readable.
-  const energy =
+  let energy =
     energyKwh === null
       ? demoEnergy(session.power ?? 50, minutes)
-      : round(Math.max(0, energyKwh), 1);
+      : round(Math.max(0, Number(energyKwh) || 0), 1);
+  // A meter or a network's record can be wrong (a glitch, a counter reset). No
+  // charge bills more than the connector could give in the time it ran, nor more
+  // than any car holds: such a record is capped and the team is told, so a
+  // wallet is never emptied by a faulty number.
+  const ceiling = sessionEnergyCeiling(session.power, minutes);
+  if (energy > ceiling) {
+    session.capped = { ...(session.capped ?? {}), energy: { reported: energy, billed: ceiling } };
+    energy = ceiling;
+  }
+  if (billed !== null && !(Number.isFinite(billed) && billed >= 0)) billed = null;
+  const fairMax = Math.round(ceiling * Math.max(session.price ?? 0, session.networkPrice ?? 0, 3000) * 2);
+  if (billed !== null && billed > fairMax) {
+    session.capped = { ...(session.capped ?? {}), cost: { reported: billed, billed: fairMax } };
+    billed = fairMax;
+  }
+  if (session.capped) {
+    void alertTeam(`capped:${session.id}`, 'Станция или сеть прислала невозможный итог зарядки — списано по пределу, проверьте', [
+      ['Зарядка', session.id],
+      ['Станция', session.stationName ?? session.stationId],
+      ['Прислано', session.capped.energy ? `${session.capped.energy.reported} кВт·ч` : `${session.capped.cost.reported} сум`],
+      ['Списано по пределу', session.capped.energy ? `${session.capped.energy.billed} кВт·ч` : `${session.capped.cost.billed} сум`],
+    ]);
+  }
   // A partner network's charge record states the price; otherwise our locked price applies.
   const cost = billed ?? Math.round(energy * (session.price ?? 1800));
   // What Plus took off this charge: Voli owes it to the network.
@@ -2288,20 +2382,59 @@ const BOOKING_HORIZON_MS = () => setting('booking.horizonHours') * 3_600_000;
 const ms = iso => new Date(iso).getTime();
 const bookingEnd = b => Math.max(ms(b.endsAt), ms(b.graceUntil));
 
-/** No-shows lose their booking once the grace period passes. */
+/**
+ * What became of a booking whose window passed unused: 'came' when its driver
+ * charged at the station anyway (on another connector), 'blocked' when they
+ * could not have used it (someone else's charge held the connector, or it is
+ * out of order), otherwise 'no-show'. Only a no-show keeps the fee.
+ */
+function bookingOutcome(b, now = Date.now()) {
+  const from = ms(b.startsAt) - BOOKING_LEAD_MS();
+  const to = ms(b.graceUntil);
+  const overlaps = s => ms(s.start) <= to && (!s.end || ms(s.end) >= from);
+  let blocked = false;
+  for (const s of db.data.sessions) {
+    // Newest first: a charge begun a day before the window cannot touch it.
+    if (ms(s.start) < from - 86_400_000) break;
+    if (s.stationId !== b.stationId || s.simulated || !overlaps(s)) continue;
+    if (s.userId === b.userId) return 'came';
+    if (s.connectorId === b.connectorId) blocked = true;
+  }
+  if (blocked) return 'blocked';
+  // Out of order when the window closed (checked soon after it, on the next request).
+  if (now - to < 30 * 60_000) {
+    const st = db.byId('stations', b.stationId);
+    const c = st?.connectors?.find(x => x.id === b.connectorId);
+    if (!st || !c || st.ocpp?.online === false || !['available', 'charging', 'occupied'].includes(c.status)) return 'blocked';
+  }
+  return 'no-show';
+}
+
+/** Bookings whose window has passed: a no-show loses the fee; a driver who could not use it gets it back. */
 function pruneBookings() {
   const now = Date.now();
   for (const b of db.data.bookings) {
     if (b.status !== 'active' || now <= ms(b.graceUntil)) continue;
+    const outcome = bookingOutcome(b, now);
+    if (outcome === 'came') {
+      b.status = 'used';
+      db.save();
+      continue;
+    }
     b.status = 'expired';
+    const refund = outcome === 'blocked' && b.fee > 0 && !!db.data.wallets[b.walletId];
+    if (refund) db.data.wallets[b.walletId].balance += b.fee;
+    b.refunded = refund;
     db.save();
     emit({
       type: 'booking.expire',
       portal: 'system',
       actor: 'Voli',
-      message: `Бронь ${b.code} истекла — водитель не приехал`,
+      message: refund
+        ? `Бронь ${b.code} не удалось использовать — разъём был занят или не работал, плата возвращена`
+        : `Бронь ${b.code} истекла — водитель не приехал`,
       entity: b.id,
-      payload: { stationId: b.stationId, connectorId: b.connectorId },
+      payload: { stationId: b.stationId, connectorId: b.connectorId, refunded: refund, userId: b.userId },
     });
   }
   return db.data.bookings;
@@ -2727,4 +2860,4 @@ api.post('/operators/:id/commission', requireAuth('admin'), (req, res) => {
   res.json({ operator });
 });
 
-export { emit, computeStats, requireAuth, consentFrom, tooMany, DEMO_MODE, bearer, clientKey, clients, featureOn, findConnector, gateway, pruneQueues, round, scopeOf, statsFor, tashkentHour, unheldFree, viewerOf, visibleEvents };
+export { emit, computeStats, pruneBookings, requireAuth, consentFrom, tooMany, DEMO_MODE, bearer, clientKey, clients, featureOn, findConnector, gateway, pruneQueues, round, scopeOf, statsFor, tashkentHour, unheldFree, viewerOf, visibleEvents };

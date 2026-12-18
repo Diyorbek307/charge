@@ -43,10 +43,11 @@ function warn(session) {
 
 export function settleIdle(stationId, connectorId) {
   const now = Date.now();
-  const session = db.data.sessions.find(
-    s => s.status === 'completed' && s.stationId === stationId && s.connectorId === connectorId && !s.idle && s.end && now - Date.parse(s.end) < WINDOW_MS,
-  );
-  if (!session) return;
+  // Only the last charge on this connector (new ones come first). An older one
+  // whose "cable out" never arrived is not billed later: someone has charged
+  // there since, so its cable was out long ago.
+  const session = db.data.sessions.find(s => s.stationId === stationId && s.connectorId === connectorId);
+  if (!session || session.status !== 'completed' || session.idle || !session.end || now - Date.parse(session.end) >= WINDOW_MS) return;
   const minutes = (now - Date.parse(session.end)) / 60000;
   const { billed, fee } = idleFeeFor(minutes, rules());
   session.idle = { minutes: Math.round(minutes), billed, fee: 0, at: new Date(now).toISOString() };

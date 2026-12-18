@@ -60,13 +60,31 @@ const sleep = ms => new Promise(res => setTimeout(res, ms));
 const BASE = `http://127.0.0.1:${PORT}/api`;
 const stats = new Map(); // endpoint -> { n, ms[], codes{} }
 const serverErrors = [];
+const refused = { n: 0, retried: 0 };
+const lost = []; // requests that broke mid-way: their outcome is unknown to the "app"
 async function call(name, path, { method = 'GET', token, body, headers = {} } = {}) {
   const t0 = performance.now();
-  const res = await fetch(`${BASE}${path}`, {
-    method,
-    headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  let res;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      res = await fetch(`${BASE}${path}`, {
+        method,
+        headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      break;
+    } catch (e) {
+      // Refused: the server never saw it (its queue of new connections was full), so it is safe to send again.
+      if (e?.cause?.code === 'ECONNREFUSED' && attempt < 8) {
+        refused.n++;
+        refused.retried++;
+        await sleep(50 * 2 ** attempt);
+        continue;
+      }
+      lost.push({ name, path, error: String(e?.cause?.code ?? e?.message ?? e) });
+      throw Object.assign(new Error('lost'), { lost: true, token });
+    }
+  }
   const text = await res.text();
   const took = performance.now() - t0;
   const s = stats.get(name) ?? { n: 0, ms: [], codes: {} };
@@ -214,10 +232,16 @@ const loadStarted = Date.now();
 for (let round = 0; round < ROUNDS; round++) {
   const jobs = drivers.map(d => async () => {
     const x = rand();
-    if (round === 0 || x < 0.3) await topUp(d);
-    else if (x < 0.75) await charge(d);
-    else if (x < 0.85) await book(d);
-    else await look(d);
+    try {
+      if (round === 0 || x < 0.3) await topUp(d);
+      else if (x < 0.75) await charge(d);
+      else if (x < 0.85) await book(d);
+      else await look(d);
+    } catch (e) {
+      if (!e.lost) throw e;
+      // The app never heard back: what it was told is incomplete, the server's records still must add up.
+      d.uncertain = true;
+    }
   });
   await pool(jobs, PARALLEL);
 }
@@ -266,8 +290,8 @@ for (const d of drivers) {
   const idle = sessions.filter(s => s.userId === d.id).reduce((n, s) => n + (s.idle?.fee ?? 0), 0);
   const ledger = paidIn - spent - fees - idle;
   if (wallet.balance < 0) fail('balance below zero', { driver: d.id, balance: wallet.balance });
-  if (wallet.balance !== ledger) fail('wallet differs from its records', { driver: d.id, balance: wallet.balance, ledger, paidIn, spent, fees, idle });
-  if (wallet.balance !== d.seen) fail('wallet differs from what the app was told', { driver: d.id, balance: wallet.balance, told: d.seen });
+  if (wallet.balance !== ledger) fail('wallet differs from its records', { driver: d.id, balance: wallet.balance, ledger, paidIn, spent, fees, idle, orders: orders.map(o => `${o.status}:${o.amount}:${o.payme?.state ?? '-'}`), allOrders: (db.data.payments ?? []).length });
+  if (!d.uncertain && wallet.balance !== d.seen) fail('wallet differs from what the app was told', { driver: d.id, balance: wallet.balance, told: d.seen });
   for (const n of d.notes) if (!/^topup 429/.test(n)) fail('odd answer', { driver: d.id, note: n });
 }
 for (const [id, w] of Object.entries(db.data.wallets)) if (w.balance < 0) fail('balance below zero', { wallet: id, balance: w.balance });
@@ -302,6 +326,9 @@ const report = {
   billed: [...txBySession.values()].reduce((n, t) => n + t.length, 0),
   topups: (db.data.payments ?? []).filter(o => ids.has(o.userId) && o.status === 'paid').length,
   money: drivers.reduce((n, d) => n + db.data.wallets[d.id].balance, 0),
+  refusedConnections: refused.n,
+  lostRequests: lost.length,
+  driversWithLostAnswers: drivers.filter(d => d.uncertain).length,
   endpoints: Object.fromEntries([...stats].map(([k, s]) => [k, { n: s.n, p50: q(s.ms, 50), p95: q(s.ms, 95), p99: q(s.ms, 99), codes: s.codes }])),
   database: { mb: size === null ? null : Math.round(size / 1e5) / 10, stringifyMs, ...(saveError ? { error: saveError } : {}) },
   memoryMb: { rss: Math.round(mem.rss / 1e6), heap: Math.round(mem.heapUsed / 1e6) },

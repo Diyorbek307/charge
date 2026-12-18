@@ -40,8 +40,8 @@ function setNet(userId, operatorId, value) {
 /** One line of the money trail; amounts are positive, `kind` says the direction. */
 export function record(entry) {
   const line = { id: `DL-${crypto.randomBytes(4).toString('hex').toUpperCase()}`, at: now(), ...entry };
+  // The whole trail is kept: the network's report and what it owes Voli are summed from it.
   ledger().unshift(line);
-  if (ledger().length > 20_000) ledger().length = 20_000;
   return line;
 }
 

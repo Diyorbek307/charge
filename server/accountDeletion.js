@@ -54,6 +54,7 @@ export function deleteAccount(signedIn) {
   d.autocharge = (d.autocharge ?? []).filter(l => l.userId !== id);
   d.scheduledStarts = (d.scheduledStarts ?? []).filter(s => s.userId !== id);
   d.queues = (d.queues ?? []).filter(q => q.userId !== id);
+  if (d.inbox) delete d.inbox[id];
   if (d.referrals) {
     delete d.referrals.codes?.[id];
     delete d.referrals.links?.[id];

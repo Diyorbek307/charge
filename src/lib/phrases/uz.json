@@ -795,6 +795,7 @@
 "Бронь {0} · {1}": "Bron {0} · {1}",
 "Бронь {0} · {1} · {2} · {3} мин": "Bron {0} · {1} · {2} · {3} daq",
 "Бронь {0} истекла — водитель не приехал": "Bron {0} muddati tugadi — haydovchi kelmadi",
+"Бронь {0} не удалось использовать — разъём был занят или не работал, плата возвращена": "Bron {0} dan foydalanib bo‘lmadi — ulagich band yoki ishlamayotgan edi, to‘lov qaytarildi",
 "Бронь {0} отменена{1}": "Bron {0} bekor qilindi{1}",
 "Бронь держит разъём за вами 15 минут после назначенного времени и стоит {0} сум. Если отменить до начала окна — плата возвращается на кошелёк.": "Bron ulagichni belgilangan vaqtdan keyin 15 daqiqa ushlab turadi va {0} so‘m turadi. Oyna ochilishidan oldin bekor qilsangiz, to‘lov hamyonga qaytariladi.",
 "Бронь истекла": "Bron muddati tugadi",

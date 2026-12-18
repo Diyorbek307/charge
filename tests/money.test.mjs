@@ -65,6 +65,8 @@ test('with real money, the demo driver and the demo network are gone for drivers
   // The made-up stations are off the map and take no charge.
   const st = (await call('/state')).data;
   assert.ok(!st.stations.some(x => ['op-001', 'op-002', 'op-003', 'op-004', 'op-005'].includes(x.operatorId)));
+  // Nor are their names in the list of networks.
+  assert.ok(!st.operators.some(o => ['op-001', 'op-002', 'op-003', 'op-004', 'op-005'].includes(o.id)));
   // The admin still sees them.
   const admin = await login('admin', 'boss@voli.uz', 'Test-Admin-2026!');
   assert.ok(admin, 'the admin from the environment signs in');

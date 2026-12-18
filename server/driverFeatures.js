@@ -180,16 +180,34 @@ export function stationCommunity(stationId) {
 /** Sum per point when exchanged for the wallet (the admin sets it; 10 means 100 points = 1 000 сум). */
 const pointValue = () => setting('points.valueUzs');
 const ledger = () => (db.data.points ??= []);
+/**
+ * Each driver's points, kept as a running sum. The list above is the history,
+ * and old lines leave it; the balance never depended on them. (It used to be the
+ * sum of the list, cut at 20 000 lines for everyone: points vanished, and a
+ * spent exchange could come back.) Built once from the list where it is missing.
+ */
+const balances = () => {
+  if (!db.data.pointBalances) {
+    const sums = {};
+    for (const p of ledger()) sums[p.userId] = (sums[p.userId] ?? 0) + p.delta;
+    db.data.pointBalances = sums;
+  }
+  return db.data.pointBalances;
+};
+const HISTORY_MS = 400 * DAY;
 
 export function addPoints(userId, delta, reason) {
   if (!delta) return;
+  const b = balances();
+  b[userId] = (b[userId] ?? 0) + delta;
   ledger().unshift({ id: id('PT'), userId, delta, reason, ts: new Date().toISOString() });
-  if (ledger().length > 20000) ledger().length = 20000;
+  // History older than a year goes once the list is long; the balance stays.
+  if (ledger().length > 50_000) db.data.points = ledger().filter(p => now() - Date.parse(p.ts) < HISTORY_MS);
 }
 
 export function loyaltyFor(userId) {
   const mine = ledger().filter(p => p.userId === userId);
-  const balance = mine.reduce((n, p) => n + p.delta, 0);
+  const balance = balances()[userId] ?? 0;
   const earned90 = mine.filter(p => p.delta > 0 && now() - Date.parse(p.ts) < 90 * DAY).reduce((n, p) => n + p.delta, 0);
   const tier = earned90 >= 1000 ? 'gold' : earned90 >= 300 ? 'silver' : 'start';
   const confirmed = reports().filter(r => r.userId === userId && r.confirms.length > 0).length;

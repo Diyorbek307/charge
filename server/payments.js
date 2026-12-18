@@ -11,6 +11,7 @@ const badSignature = (provider, operatorId) =>
   void alertTeam(`pay-sign:${provider}:${operatorId ?? 'voli'}`, 'Платёж: запрос с неверной подписью', [['Система', provider], ['Касса', operatorId ?? 'Voli']]);
 import { emit } from './api.js';
 import { isDirect, creditNetwork, reverseTopUp, netBalance } from './direct.js';
+import { keptOrders } from './orderKeep.js';
 
 /**
  * Wallet top-ups through Payme and Click, Uzbekistan's two main payment rails.
@@ -243,6 +244,12 @@ function safeEqual(a, b) {
 }
 
 /** Pending orders nobody paid for within a day stop being payable. */
+/** Money records are kept; only long-expired orders nobody paid may go (server/orderKeep.js). */
+function pruneOrders() {
+  const kept = keptOrders(orders());
+  if (kept !== orders()) db.data.payments = kept;
+}
+
 function expireStale() {
   const now = Date.now();
   for (const o of orders()) {
@@ -396,7 +403,7 @@ paymentsApi.post('/topup', async (req, res) => {
   }
 
   orders().unshift(order);
-  if (orders().length > 3000) orders().length = 3000;
+  pruneOrders();
   db.save();
 
   if (byReceipt) return res.json({ order: publicOrder(order), checkoutUrl: checkoutUrl(order), sandbox: false });
