@@ -93,6 +93,6 @@ test('sign-in tokens are stored only as hashes', async () => {
   const { token } = (await call('/auth/login', { method: 'POST', body: { portal: 'driver', login: '+998901234567', password: 'Driver2026' } })).data;
   assert.equal((await call('/auth/me', { token })).status, 200);
   await new Promise(r => setTimeout(r, 1500)); // let the store flush
-  const stored = readFileSync(join(dataDir, 'db.json'), 'utf8');
+  const stored = readFileSync(join(dataDir, 'store.ndjson'), 'utf8');
   assert.ok(!stored.includes(token), 'a raw token was written to the database');
 });

@@ -3,15 +3,19 @@ import zlib from 'node:zlib';
 import { db } from './db.js';
 import { api, requireAuth, emit } from './api.js';
 import { alertTeam } from './alerts.js';
-import { seal, verify, countsOf } from './backupFormat.js';
+import { seal, verify, backupLines, docCounts } from './backupFormat.js';
+import { TABLES } from './store.js';
 
 /**
  * A copy of the whole database every night, checked as soon as it is made.
  *
- * Between 03:00 and 06:00 Tashkent time the server gzips the database,
- * unpacks the copy again and compares it with the live data (every
- * collection, record for record), and keeps the last 14 copies next to the
+ * Between 03:00 and 06:00 Tashkent time the server writes the database out as
+ * gzipped lines, one record per line (server/backupFormat.js), from one
+ * consistent moment of the tables; unpacks the copy again and counts it
+ * against what was written; and keeps the last 14 copies next to the
  * database: in their own table on Postgres, in DATA_DIR/backups on disk.
+ * The copy taken before the move into tables (voli-before-tables-…) is kept
+ * apart from the 14.
  *
  * Off-site: with BACKUP_KEY set and mail configured, the copy is encrypted
  * (AES-256-GCM, the key derived from BACKUP_KEY) and mailed to BACKUP_EMAIL
@@ -31,13 +35,12 @@ export function takeBackup(by = 'расписание') {
   if (running) return running;
   running = (async () => {
     const takenAt = new Date().toISOString();
-    const name = `voli-${takenAt.slice(0, 19).replace(/[:T]/g, '-')}.json.gz`;
+    const name = `voli-${takenAt.slice(0, 19).replace(/[:T]/g, '-')}.ndjson.gz`;
     try {
-      const json = JSON.stringify(db.data);
-      const gz = zlib.gzipSync(json, { level: 9 });
-      const expected = { ...countsOf(db.data), __v: db.data.__v };
-      const check = verify(gz, expected);
+      const { gz, counts, __v } = await writeCopy(takenAt);
+      const check = await verify(gz, { ...counts, __v });
       if (!check.ok) throw new Error(`копия не совпала с базой (${check.missing.join(', ') || 'другая версия схемы'})`);
+      driftCheck(counts);
       const meta = {
         name,
         takenAt,
@@ -56,7 +59,7 @@ export function takeBackup(by = 'расписание') {
         if (mailConfigured()) {
           const to = process.env.BACKUP_EMAIL || mailbox('info');
           try {
-            await sendBackupLetter(to, `Резервная копия ${takenAt.slice(0, 10)}`, [['Размер', `${Math.round(gz.length / 1024)} КБ`], ['Водителей и сотрудников', String(check.counts.accounts)], ['Зарядок', String(check.counts.sessions)], ['Как открыть', 'node scripts/restore-backup.mjs <файл> (нужен BACKUP_KEY)']], name.replace('.json.gz', '.voli'), seal(gz, secret));
+            await sendBackupLetter(to, `Резервная копия ${takenAt.slice(0, 10)}`, [['Размер', `${Math.round(gz.length / 1024)} КБ`], ['Водителей и сотрудников', String(check.counts.accounts)], ['Зарядок', String(check.counts.sessions)], ['Как открыть', 'node scripts/restore-backup.mjs <файл> (нужен BACKUP_KEY)']], name.replace('.ndjson.gz', '.voli'), seal(gz, secret));
             meta.offsite = { to, at: new Date().toISOString() };
           } catch (err) {
             void alertTeam('backup-mail', 'Резервная копия не ушла на почту', [['Ошибка', String(err.message).slice(0, 200)], ['Копия', 'сохранена на сервере']]);
@@ -75,6 +78,49 @@ export function takeBackup(by = 'расписание') {
     }
   })();
   return running;
+}
+
+/**
+ * The copy, gzipped as it is written: never the whole database as one string
+ * (a million drivers are more than a string may hold). Counted on the way.
+ */
+async function writeCopy(takenAt) {
+  const zip = zlib.createGzip({ level: 6 });
+  const parts = [];
+  zip.on('data', b => parts.push(b));
+  const done = new Promise((resolve, reject) => {
+    zip.on('end', resolve);
+    zip.on('error', reject);
+  });
+  const put = line => (zip.write(`${line}\n`) ? null : new Promise(r => zip.once('drain', r)));
+  const counts = Object.fromEntries(Object.keys(TABLES).map(k => [k, 0]));
+  let __v;
+  await put(backupLines.head(takenAt));
+  await db.exportTo(async item => {
+    if (item.doc) {
+      __v = item.doc.__v;
+      Object.assign(counts, docCounts(item.doc));
+      await put(backupLines.doc(item.doc));
+    } else {
+      counts[item.name]++;
+      const wait = put(backupLines.row(item.name, item.key, item.json));
+      if (wait) await wait;
+    }
+  });
+  await put(backupLines.end(counts));
+  zip.end();
+  await done;
+  return { gz: Buffer.concat(parts), counts, __v };
+}
+
+/**
+ * The copy is read from the database, the app works from memory: the two
+ * should hold the same records. A table far apart means saves are being lost.
+ */
+function driftCheck(counts) {
+  const live = db.counts();
+  const off = Object.entries(live).filter(([k, n]) => Math.abs((counts[k] ?? 0) - n) > Math.max(5, n * 0.001));
+  if (off.length) void alertTeam('backup-drift', 'База и память сервера расходятся', off.map(([k, n]) => [k, `в базе ${counts[k] ?? 0}, в памяти ${n}`]));
 }
 
 const tashkentHour = () => new Date(Date.now() + 5 * 3600_000).getUTCHours();

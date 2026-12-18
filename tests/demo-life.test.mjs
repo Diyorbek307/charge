@@ -6,7 +6,8 @@
 import { test, before, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { FileStore, readWholeState, writeWholeState } from '../server/store.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -42,7 +43,12 @@ async function start() {
     await new Promise(r => setTimeout(r, 100));
   }
 }
-const stop = () => new Promise(resolve => { server.once('exit', resolve); server.kill(); });
+// A server that already exited (a failed test before) must not hang the next one.
+const stop = () => new Promise(resolve => {
+  if (server.exitCode !== null || server.signalCode !== null) return resolve();
+  server.once('exit', resolve);
+  server.kill();
+});
 
 before(async () => {
   dataDir = mkdtempSync(join(tmpdir(), 'oc-life-'));
@@ -76,32 +82,30 @@ describe('demo life', () => {
 
   test('a server that slept fills in the history it missed', async () => {
     await stop();
-    const file = join(dataDir, 'db.json');
-    const doc = JSON.parse(readFileSync(file, 'utf8'));
+    const doc = await readWholeState(new FileStore(dataDir));
     const count = doc.sessions.length;
     doc.historyUntil = new Date(Date.now() - 6 * 3600_000).toISOString();
-    writeFileSync(file, JSON.stringify(doc));
+    await writeWholeState(new FileStore(dataDir), doc);
     await start();
     const state = (await call('/analytics?days=1', { token: await admin() })).data;
     // Saves are debounced; give the catch-up a moment to reach the disk.
     await new Promise(r => setTimeout(r, 800));
-    const after = JSON.parse(readFileSync(file, 'utf8'));
+    const after = await readWholeState(new FileStore(dataDir));
     assert.ok(after.sessions.length > count, 'no sessions generated for the gap');
     assert.ok(state.totals.sessions > 0);
   });
 
   test('a database without a history mark starts at once instead of rebuilding years', async () => {
     await stop();
-    const file = join(dataDir, 'db.json');
-    const doc = JSON.parse(readFileSync(file, 'utf8'));
+    const doc = await readWholeState(new FileStore(dataDir));
     const count = doc.sessions.length;
     delete doc.historyUntil;
-    writeFileSync(file, JSON.stringify(doc));
+    await writeWholeState(new FileStore(dataDir), doc);
     const t = Date.now();
     await start();
     assert.ok(Date.now() - t < 10000, 'startup took too long');
     await new Promise(r => setTimeout(r, 800));
-    const after = JSON.parse(readFileSync(file, 'utf8'));
+    const after = await readWholeState(new FileStore(dataDir));
     assert.ok(after.historyUntil, 'the mark was not set');
     assert.ok(after.sessions.length < count + 200, 'history was regenerated');
   });

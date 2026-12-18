@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readFileSync } from 'node:fs';
+import { FileStore, readWholeState } from '../server/store.js';
 
 const PORT = 9900 + Math.floor(Math.random() * 300);
 const BASE = `http://127.0.0.1:${PORT}/api`;
@@ -71,7 +71,7 @@ test('a lost search and a full station reach the admin, with no driver named', a
   for (const s of r.data.stations) assert.ok(s.fullHours >= 0);
 
   await new Promise(res => setTimeout(res, 1200)); // the store flushes
-  const stored = JSON.parse(readFileSync(join(dataDir, 'db.json'), 'utf8')).demand;
+  const stored = (await readWholeState(new FileStore(dataDir))).demand;
   assert.ok(stored.length >= 4);
   assert.ok(stored.every(e => !('userId' in e) && !('user' in e)), 'a demand record names a driver');
 });

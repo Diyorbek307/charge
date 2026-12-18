@@ -82,31 +82,71 @@ test('data and sessions survive a server restart on Postgres', async () => {
   await stop(second.child);
 });
 
-test('a database still in the old jsonb format is read, then saved gzipped', async () => {
-  const port = 5600 + Math.floor(Math.random() * 300);
+/** Puts the store back into an old format: the whole state as one document, no rows. */
+async function makeLegacy(edit, { jsonb = false } = {}) {
   const { PGlite } = await import('@electric-sql/pglite');
   const zlib = await import('node:zlib');
-
-  // Turn the store back into the old format: only the jsonb row, no gzipped one.
-  let pg = new PGlite(dataDir);
-  const { rows } = await pg.query('SELECT gz FROM onecharge_doc WHERE id = 1');
-  const doc = JSON.parse(zlib.gunzipSync(Buffer.from(rows[0].gz)).toString('utf8'));
-  doc.wallets['acc-driver'].balance = 777_777;
-  await pg.query('INSERT INTO onecharge_state (id, doc) VALUES (1, $1::jsonb) ON CONFLICT (id) DO UPDATE SET doc = EXCLUDED.doc', [JSON.stringify(doc)]);
+  const { PostgresStore, readWholeState, TABLES } = await import('../server/store.js');
+  const store = new PostgresStore(DATABASE_URL);
+  const state = await readWholeState(store);
+  await store.close();
+  edit(state);
+  const pg = new PGlite(dataDir);
+  for (const [name, def] of Object.entries(TABLES)) await pg.query(`DELETE FROM onecharge_${def.table ?? name}`);
   await pg.query('DELETE FROM onecharge_doc');
+  if (jsonb) await pg.query('INSERT INTO onecharge_state (id, doc) VALUES (1, $1::jsonb) ON CONFLICT (id) DO UPDATE SET doc = EXCLUDED.doc', [JSON.stringify(state)]);
+  else await pg.query('INSERT INTO onecharge_doc (id, gz, size) VALUES (1, $1, $2)', [zlib.gzipSync(JSON.stringify(state)), 1]);
   await pg.close();
+}
+
+async function tablesNow() {
+  const { PGlite } = await import('@electric-sql/pglite');
+  const zlib = await import('node:zlib');
+  const pg = new PGlite(dataDir);
+  const doc = JSON.parse(zlib.gunzipSync(Buffer.from((await pg.query('SELECT gz FROM onecharge_doc WHERE id = 1')).rows[0].gz)).toString('utf8'));
+  const wallet = (await pg.query(`SELECT doc FROM onecharge_wallets WHERE key = 'acc-driver'`)).rows[0]?.doc;
+  const driver = (await pg.query(`SELECT doc FROM onecharge_accounts WHERE portal = 'driver' AND login = '+998901234567'`)).rows[0]?.doc;
+  const kept = (await pg.query(`SELECT meta FROM onecharge_backups WHERE name LIKE 'voli-before-tables-%'`)).rows.map(r => r.meta);
+  await pg.close();
+  return { doc, wallet, driver, kept };
+}
+
+test('a whole-document database moves into the tables once, after a kept copy', async () => {
+  const port = 5600 + Math.floor(Math.random() * 300);
+  await makeLegacy(state => (state.wallets['acc-driver'].balance = 777_777));
 
   const server = await boot(port);
+  assert.match(server.log(), /moved into tables/);
   const token = (await json(server.base, '/auth/login', { method: 'POST', body: { portal: 'driver', login: '+998901234567', password: 'Driver2026' } })).data.token;
-  assert.equal((await json(server.base, '/state', { token })).data.wallets['acc-driver'].balance, 777_777, 'the old jsonb copy was not read');
+  assert.equal((await json(server.base, '/state', { token })).data.wallets['acc-driver'].balance, 777_777, 'the old document was not read');
   assert.equal((await json(server.base, '/wallet/topup', { method: 'POST', token, body: { amount: 1000 } })).status, 200);
   await stop(server.child);
 
-  pg = new PGlite(dataDir);
-  const moved = await pg.query('SELECT gz, size FROM onecharge_doc WHERE id = 1');
-  await pg.close();
-  assert.equal(moved.rows.length, 1, 'the state was not saved in the gzipped table');
-  const saved = JSON.parse(zlib.gunzipSync(Buffer.from(moved.rows[0].gz)).toString('utf8'));
-  assert.equal(saved.wallets['acc-driver'].balance, 778_777);
-  assert.ok(moved.rows[0].gz.length < moved.rows[0].size / 3, 'not compressed');
+  const now = await tablesNow();
+  assert.equal(now.doc.__store, 2, 'the document was not marked as split');
+  assert.ok(!('wallets' in now.doc) && !('accounts' in now.doc), 'the big collections stayed in the document');
+  assert.equal(now.wallet?.balance, 778_777, 'the wallet row is not up to date');
+  assert.ok(now.driver?.id, 'the account row is missing');
+  assert.equal(now.kept.length, 1, 'no copy of the old document was kept');
+  assert.equal(now.kept[0].keep, true, 'the kept copy would be rotated away');
+
+  // A second start reads the tables and moves nothing again.
+  const again = await boot(port + 1);
+  assert.doesNotMatch(again.log(), /moved into tables/);
+  const t2 = (await json(again.base, '/auth/login', { method: 'POST', body: { portal: 'driver', login: '+998901234567', password: 'Driver2026' } })).data.token;
+  assert.equal((await json(again.base, '/state', { token: t2 })).data.wallets['acc-driver'].balance, 778_777);
+  await stop(again.child);
+  assert.equal((await tablesNow()).kept.length, 1);
+});
+
+test('the oldest jsonb format is read and moved into the tables too', async () => {
+  const port = 5300 + Math.floor(Math.random() * 300);
+  await makeLegacy(state => (state.wallets['acc-driver'].balance = 555_555), { jsonb: true });
+  const server = await boot(port);
+  const token = (await json(server.base, '/auth/login', { method: 'POST', body: { portal: 'driver', login: '+998901234567', password: 'Driver2026' } })).data.token;
+  assert.equal((await json(server.base, '/state', { token })).data.wallets['acc-driver'].balance, 555_555, 'the old jsonb copy was not read');
+  await stop(server.child);
+  const now = await tablesNow();
+  assert.equal(now.doc.__store, 2);
+  assert.equal(now.wallet?.balance, 555_555);
 });

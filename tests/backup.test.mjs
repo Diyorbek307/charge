@@ -10,11 +10,20 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import zlib from 'node:zlib';
-import { seal, unseal, verify, countsOf } from '../server/backupFormat.js';
+import { seal, unseal, verify, inspect, backupLines } from '../server/backupFormat.js';
+import { FileStore, readWholeState } from '../server/store.js';
 
 describe('backup format', () => {
-  const data = { __v: 7, accounts: [{ id: 1 }, { id: 2 }], sessions: [{ id: 's' }] };
-  const gz = zlib.gzipSync(JSON.stringify(data));
+  const lines = [
+    backupLines.head('2026-12-19T00:00:00.000Z'),
+    backupLines.doc({ __v: 7, stations: [{ id: 'st' }] }),
+    backupLines.row('accounts', 1, '{"id":1}'),
+    backupLines.row('accounts', 2, '{"id":2}'),
+    backupLines.row('sessions', 1, '{"id":"s"}'),
+    backupLines.row('wallets', 'acc-1', '{"balance":5}'),
+  ];
+  const expected = { accounts: 2, sessions: 1, wallets: 1, stations: 1, __v: 7 };
+  const gz = zlib.gzipSync([...lines, backupLines.end({})].join('\n'));
 
   test('a sealed copy opens with its key and not with another', () => {
     const sealed = seal(gz, 'right key');
@@ -23,11 +32,22 @@ describe('backup format', () => {
     assert.throws(() => unseal(sealed, 'wrong key'));
   });
 
-  test('verify sees a copy that lost records', () => {
-    assert.equal(verify(gz, { ...countsOf(data), __v: 7 }).ok, true);
-    const short = verify(gz, { ...countsOf(data), accounts: 3, __v: 7 });
+  test('verify sees a copy that lost records or was cut short', async () => {
+    assert.equal((await verify(gz, expected)).ok, true);
+    const short = await verify(gz, { ...expected, accounts: 3 });
     assert.equal(short.ok, false);
     assert.match(short.missing.join(), /accounts: 2 из 3/);
+    const cut = await verify(zlib.gzipSync(lines.join('\n')), expected);
+    assert.equal(cut.ok, false);
+    assert.match(cut.missing.join(), /обрывается/);
+  });
+
+  test('a copy from before the tables (one document) reads the same way', async () => {
+    const old = zlib.gzipSync(JSON.stringify({ __v: 7, stations: [{ id: 'st' }], accounts: [{ id: 1 }, { id: 2 }], sessions: [{ id: 's' }], wallets: { 'acc-1': { balance: 5 } } }));
+    const got = await inspect(old);
+    assert.equal(got.whole, true);
+    assert.equal(got.__v, 7);
+    assert.deepEqual([got.counts.accounts, got.counts.sessions, got.counts.wallets, got.counts.stations], [2, 1, 1, 1]);
   });
 });
 
@@ -68,14 +88,30 @@ describe('backups on the server', () => {
     assert.equal(list.backups[0].name, backup.name);
 
     const file = Buffer.from(await (await fetch(`${BASE}/admin/backups/${backup.name}`, { headers: auth })).arrayBuffer());
-    const restored = JSON.parse(zlib.gunzipSync(file).toString('utf8'));
-    assert.equal(restored.accounts.length, backup.counts.accounts);
+    const copy = await inspect(file);
+    assert.equal(copy.whole, true);
+    assert.equal(copy.counts.accounts, backup.counts.accounts);
+    assert.ok(copy.counts.wallets > 0, 'the wallets are not in the copy');
 
-    const path = join(dataDir, 'copy.json.gz');
+    const path = join(dataDir, 'copy.ndjson.gz');
     writeFileSync(path, file);
     const out = execFileSync(process.execPath, ['scripts/restore-backup.mjs', path], { encoding: 'utf8' });
     assert.match(out, new RegExp(`accounts\\s+${backup.counts.accounts}`));
     assert.match(out, /Nothing written/);
+
+    // Written into an empty place, the copy is the same state record for record.
+    const target = mkdtempSync(join(tmpdir(), 'oc-restore-'));
+    try {
+      const done = execFileSync(process.execPath, ['scripts/restore-backup.mjs', path, '--yes'], { encoding: 'utf8', env: { ...process.env, DATA_DIR: target, DATABASE_URL: '' } });
+      assert.match(done, /Written to file/);
+      const state = await readWholeState(new FileStore(target));
+      assert.equal(state.accounts.length, backup.counts.accounts);
+      assert.equal(state.sessions.length, backup.counts.sessions);
+      assert.equal(Object.keys(state.wallets).length, copy.counts.wallets);
+      assert.ok(state.stations.length > 0);
+    } finally {
+      rmSync(target, { recursive: true, force: true });
+    }
   });
 
   test('only the admin may see or take copies', async () => {
