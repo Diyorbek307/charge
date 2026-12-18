@@ -79,8 +79,8 @@ export default function ChargingHubScreen({ onNavigate, onSelectStation, onOpenC
    * connectors that fit the car, within 60 km.
    */
   const mult = forecast?.current.multiplier ?? 1;
-  const needKwh = car ? Math.max(10, (car.battery * ((car.chargeLimit ?? 80) - 20)) / 100) : 30;
-  const fits = (type: string) => !car || samePort(type, car.port) || (car.port === 'CCS2' && samePort(type, 'Type 2'));
+  const needKwh = car?.battery ? Math.max(10, (car.battery * ((car.chargeLimit ?? 80) - 20)) / 100) : 30;
+  const fits = (type: string) => !car?.port || samePort(type, car.port) || (car.port === 'CCS2' && samePort(type, 'Type 2'));
   const options = here
     ? stations
         .map(st => {
@@ -110,7 +110,7 @@ export default function ChargingHubScreen({ onNavigate, onSelectStation, onOpenC
       <div className="bg-white px-4 pt-4 pb-4 border-b border-slate-100">
         <h1 className="text-lg font-bold text-slate-900">Зарядка</h1>
         <p className="text-xs text-slate-500 mt-0.5">
-          {car ? `${car.brand} ${car.model} · ${car.battery} кВт·ч · ${car.port}` : companyCar ? `${companyCar.model} · заряд ${companyCar.battery}%` : 'Добавьте автомобиль в профиле — для точных оценок'}
+          {car ? (car.battery && car.port ? `${car.brand} ${car.model} · ${car.battery} кВт·ч · ${car.port}` : `${car.brand} ${car.model}`) : companyCar ? `${companyCar.model} · заряд ${companyCar.battery}%` : 'Добавьте автомобиль в профиле — для точных оценок'}
         </p>
       </div>
 

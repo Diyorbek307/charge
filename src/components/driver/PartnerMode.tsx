@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { Marker, Pane, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
-import { Navigation, X, ExternalLink, Zap } from 'lucide-react';
+import { Navigation, X, Zap } from 'lucide-react';
 import type { PartnerSite } from '../../lib/api';
 import { useSync } from '../../lib/sync';
 import { km, fmtKm } from '../../lib/geo';
@@ -117,16 +117,10 @@ export function PartnerSheet({ site, here, onClose }: { site: PartnerSite; here:
         {`Станция сети ${site.operator}. Зарядка, цена и оплата — в приложении ${site.operator}.`}
       </p>
 
-      <div className="mt-2.5 grid grid-cols-2 gap-2">
-        <a href={site.link} target="_blank" rel="noopener noreferrer"
-          className="h-12 rounded-2xl text-white text-[15px] font-bold flex items-center justify-center gap-2" style={{ background: networkLook(site.operator).color }}>
-          <ExternalLink size={16} />{`Открыть в ${site.operator}`}
-        </a>
-        <a href={`https://yandex.uz/maps/?rtext=~${site.lat},${site.lng}&rtt=auto`} target="_blank" rel="noopener noreferrer"
-          className="h-12 rounded-2xl bg-[#111] text-white text-[15px] font-bold flex items-center justify-center gap-2">
-          <Navigation size={17} className="text-[#C6F432] fill-[#C6F432]" />Маршрут
-        </a>
-      </div>
+      <a href={`https://yandex.uz/maps/?rtext=~${site.lat},${site.lng}&rtt=auto`} target="_blank" rel="noopener noreferrer"
+        className="mt-2.5 h-12 rounded-2xl bg-[#111] text-white text-[15px] font-bold flex items-center justify-center gap-2">
+        <Navigation size={17} className="text-[#C6F432] fill-[#C6F432]" />Маршрут
+      </a>
       <p className="mt-1.5 text-[10px] text-slate-400 text-center">{`Данные о станциях — открытый список ${site.operator}.`}</p>
     </div>
   );

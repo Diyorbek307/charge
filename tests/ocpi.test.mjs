@@ -50,7 +50,8 @@ before(async () => {
 
   dataDir = mkdtempSync(join(tmpdir(), 'oc-ocpi-'));
   server = spawn(process.execPath, ['server.js'], {
-    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, DEMO_SIMULATION: 'false', DATABASE_URL: '', PUBLIC_URL: '' },
+    // The mock network is called «OCPI Demo», a test network: the demo driver is a tester (server/testNetworks.js).
+    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, DEMO_SIMULATION: 'false', DATABASE_URL: '', PUBLIC_URL: '', TEST_LOGINS: '+998901234567' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   for (let i = 0; i < 150; i++) {
@@ -108,6 +109,15 @@ describe('OCPI partner networks', () => {
     assert.deepEqual(chilonzor.connectors.map(c => [c.type, c.power, c.price, c.status]), [['CCS2', 120, 2200, 'available'], ['Type2', 22, 1400, 'available']]);
     const op = (await call('/state', { token: adm })).data.operators.find(o => o.name.startsWith('OCPI Demo'));
     assert.equal(op.integration, 'OCPI 2.2.1');
+    // A test network: drivers who are not testers neither see it nor charge there.
+    const biz = await login('business', 'fleet@uzauto.uz', 'Business2026');
+    const theirs = (await call('/state', { token: biz })).data;
+    assert.equal(theirs.stations.filter(s => s.operatorId === op.id).length, 0, 'a test station on a driver’s map');
+    assert.ok(!theirs.operators.some(o => o.id === op.id), 'a test network in the list');
+    assert.equal((await call('/state')).data.stations.filter(s => s.operatorId === op.id).length, 0, 'a test station on the public map');
+    const refused = await call('/sessions/start', { method: 'POST', token: biz, body: { stationId: chilonzor.id, connectorId: chilonzor.connectors[0].id } });
+    assert.equal(refused.status, 404, JSON.stringify(refused.data));
+    assert.equal((await call(`/stations/${chilonzor.id}/queue`, { method: 'POST', token: biz })).status, 404);
   });
 
   test('a status the partner pushes shows on the map', async () => {

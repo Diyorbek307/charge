@@ -27,18 +27,33 @@ export const PLUS = {
 const subs = () => (db.data.subscriptions ??= {});
 const ledger = () => (db.data.plusLedger ??= []);
 
-/** Renews a lapsed month when it should and can; returns the subscription or null. */
+/**
+ * A month that ended is renewed for a few days after, while the wallet is
+ * short; after that Plus has simply ended, so money that comes in weeks later
+ * is not taken for months that went by. Subscribing again starts a new month.
+ */
+export const RENEW_GRACE_MS = 3 * DAY;
+
+/** Renews an ended month when it should and can; returns the subscription or null. */
 function current(userId) {
   const s = subs()[userId];
   if (!s) return null;
-  if (Date.parse(s.renewsAt) > Date.now()) return s;
+  const now = Date.now();
+  if (Date.parse(s.renewsAt) > now) return s;
+  if (!s.autoRenew) return null;
+  if (now - Date.parse(s.renewsAt) > RENEW_GRACE_MS) {
+    s.autoRenew = false;
+    db.save();
+    return null;
+  }
   const wallet = db.data.wallets[userId];
   // Switched off by the admin: paid months run out, nothing renews.
-  if (s.autoRenew && feature('plus') && wallet && wallet.balance >= PLUS.price) {
+  if (feature('plus') && wallet && wallet.balance >= PLUS.price) {
     wallet.balance -= PLUS.price;
-    s.periodStart = s.renewsAt;
-    s.renewsAt = new Date(Date.parse(s.renewsAt) + PLUS.days * DAY).toISOString();
-    ledger().unshift({ userId, amount: PLUS.price, ts: new Date().toISOString(), kind: 'renew' });
+    // One payment, and the new month starts now: never one payment for each month missed.
+    s.periodStart = new Date(now).toISOString();
+    s.renewsAt = new Date(now + PLUS.days * DAY).toISOString();
+    ledger().unshift({ userId, amount: PLUS.price, ts: s.periodStart, kind: 'renew' });
     db.save();
     return s;
   }

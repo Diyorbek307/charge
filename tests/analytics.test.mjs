@@ -237,6 +237,11 @@ describe('account self-service', () => {
     assert.equal(saved.status, 200);
     assert.equal((await call('/auth/me', { token: driver })).data.user.car.model, 'Seal');
     assert.equal(saved.data.user.car.chargeLimit, 90);
+    // The first-run screen asks only the make and model: the rest is optional.
+    const short = await call('/me/car', { method: 'PUT', token: driver, body: { brand: 'BYD', model: 'Song Plus', year: 2025 } });
+    assert.equal(short.status, 200, JSON.stringify(short.data));
+    assert.deepEqual(['battery', 'port', 'maxKw'].filter(k => k in short.data.user.car), []);
+    assert.equal((await call('/me/car', { method: 'PUT', token: driver, body: { brand: 'BYD', model: 'Song Plus', year: 2025, port: 'USB' } })).status, 400);
     assert.equal((await call('/me/car', { method: 'PUT', token: await login('operator'), body: {} })).status, 403);
   });
 });

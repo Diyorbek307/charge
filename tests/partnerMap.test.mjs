@@ -62,6 +62,8 @@ test('bad entries from their API are skipped', async () => {
     { name: 'A 20 kW Hybrid K2', address: 'x', location: { lat: 41.3001, lng: 69.2001 }, power_kw: 20, public_id: 'bf258d2a-30b0-4865-967f-b05dac35a7ae' },
     { name: 'evil', location: { lat: 41, lng: 69 }, public_id: '../../x?y=<script>' },
     { name: 'nowhere', location: { lat: 'x', lng: null }, public_id: 'bf258d2a-30b0-4865-967f-b05dac35a7af' },
+    // Their own test charger is in the public list: drivers do not see it.
+    { name: 'Test station', address: 'x', location: { lat: 43.48, lng: 57.24 }, power_kw: 60, public_id: 'bf258d2a-30b0-4865-967f-b05dac35a7b0' },
   ] });
   assert.equal(sites.length, 1);
   assert.equal(sites[0].name, 'A');

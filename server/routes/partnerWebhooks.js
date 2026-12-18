@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import { db } from '../db.js';
 import { validateEndpoint, kick as kickWebhooks } from '../webhooks.js';
-import { api, demoStationHidden, emit, requireAuth } from '../api.js';
+import { api, emit, requireAuth, stationHiddenFor } from '../api.js';
 
 // ---------------------------------------------------------------------------
 // Partner webhooks
@@ -54,7 +54,7 @@ api.get('/partner/stations', requireAuth('api', 'admin'), (req, res) => {
   const minPower = Number(req.query.minPower) || 0;
   const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 200);
   const offset = Math.max(Number(req.query.offset) || 0, 0);
-  let list = db.data.stations.filter(st => req.account.portal === 'admin' || !demoStationHidden(st)).map(partnerStation);
+  let list = db.data.stations.filter(st => !stationHiddenFor(st, req.account)).map(partnerStation);
   if (city) list = list.filter(s => s.city.toLowerCase() === String(city).toLowerCase());
   if (status) list = list.filter(s => s.status === status);
   if (type) list = list.filter(s => s.connectors.some(c => c.type.toLowerCase() === String(type).toLowerCase()));
@@ -64,7 +64,7 @@ api.get('/partner/stations', requireAuth('api', 'admin'), (req, res) => {
 
 api.get('/partner/stations/:id', requireAuth('api', 'admin'), (req, res) => {
   const st = db.byId('stations', req.params.id);
-  if (!st) return res.status(404).json({ error: 'Станция не найдена' });
+  if (!st || stationHiddenFor(st, req.account)) return res.status(404).json({ error: 'Станция не найдена' });
   res.json(partnerStation(st));
 });
 

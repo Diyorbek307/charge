@@ -15,7 +15,7 @@ import { normalizePhone, issueCode, consumeCode, PURPOSES, smsConfigured } from 
 import { submitLead, listLeads, updateLead, LEAD_KINDS } from './leads.js';
 import { notifyTeam, mailConfigured, mailbox, mailStatus, sendTestLetter } from './mail.js';
 import { joinByCode, onFriendPaid, referralFor } from './referrals.js';
-import { analyticsFor, adminUsers, setUserStatus, isBlocked, monthSpend, monthSpendAll, growthFor, investorFor } from './analytics.js';
+import { analyticsFor, adminUsers, setUserStatus, isBlocked, monthSpend, monthSpendAll, growthFor, investorFor, startOf } from './analytics.js';
 import { demoEnergy, OPERATORS as DEMO_OPERATORS } from './history.js';
 import { riskReport, reviewFinding, cdrReport, bandFor, tariffBands, setTariffBands } from './admin.js';
 import { verifyInitData, accountByTelegram, telegramConfigured } from './telegram.js';
@@ -47,6 +47,7 @@ const tooMany = (res, r, text = 'Слишком много попыток — п
 };
 import { PLUS, plusActive, plusFor, subscribePlus, cancelPlus, plusOverview } from './plus.js';
 import { fleetPlanFor, setFleetPlan, fleetDiscount, fleetPriority, fleetDriverReport } from './fleet.js';
+import { seesTestNetworks, testNetwork, testStation } from './testNetworks.js';
 import { alertForNetwork, bookingForNetwork, eventForNetwork, queueForNetwork, sessionForNetwork, transactionForNetwork } from './networkView.js';
 import { openWindow, autochargeFor, unlink as unlinkAutocharge } from './autocharge.js';
 
@@ -330,7 +331,9 @@ function adminOperator(op) {
  */
 const DEMO_OPERATOR_IDS = new Set(DEMO_OPERATORS.map(o => o.id));
 export const demoStationHidden = st => !playMoney() && DEMO_OPERATOR_IDS.has(st?.operatorId);
-const visibleStations = viewer => (viewer?.portal === 'admin' ? db.data.stations : db.data.stations.filter(st => !demoStationHidden(st)));
+/** Hidden from this viewer: the demo network once money is real, and test networks for all but the admin and testers (server/testNetworks.js). */
+export const stationHiddenFor = (st, viewer) => (viewer?.portal !== 'admin' && demoStationHidden(st)) || (testStation(st) && !seesTestNetworks(viewer));
+const visibleStations = viewer => db.data.stations.filter(st => !stationHiddenFor(st, viewer));
 
 /** The slice of shared state a given viewer is allowed to hold. */
 function stateFor(viewer) {
@@ -341,7 +344,7 @@ function stateFor(viewer) {
     ...d.bookings.filter(b => b.userId === v.id),
     ...activeBookings.filter(b => b.userId !== v.id).map(anonBooking),
   ];
-  const publicOperators = d.operators.map(({ id, name, logo, stations, evse, status, integration, since, region }) => ({
+  const publicOperators = d.operators.filter(o => !testNetwork(o) || seesTestNetworks(viewer)).map(({ id, name, logo, stations, evse, status, integration, since, region }) => ({
     id, name, logo, stations, evse, status, integration, since, region,
   }));
   const txFor = sessions => {
@@ -477,6 +480,17 @@ function employerOf(driverId) {
 
 /** Drivers who asked for a company-paid charge on a station that starts over OCPP. */
 const companyIntent = new Map();
+
+/**
+ * A start sent to a station or a partner network, not yet reported back:
+ * a second tap meanwhile would start a second real charge there. Cleared when
+ * the session opens, when the station refuses, or after a minute and a half.
+ */
+const pendingStarts = new Map(); // accountId -> when the start was sent, ms
+const START_WAIT_MS = 90_000;
+const startPending = id => Date.now() - (pendingStarts.get(id) ?? 0) < START_WAIT_MS;
+/** The station or network said no: the driver may try again at once. */
+export const clearPendingStart = id => pendingStarts.delete(id);
 
 /** Records an event in the activity log and pushes it to every live portal. */
 /**
@@ -1141,26 +1155,38 @@ api.post('/me/consent', requireAuth('driver'), (req, res) => {
 
 const CAR_PORTS = ['CCS2', 'CCS1', 'CHAdeMO', 'Type 2', 'Type 1', 'GB/T DC', 'GB/T AC', 'NACS'];
 
-/** The driver's own car: used for charge estimates and connector filters. */
+/**
+ * The driver's own car: used for charge estimates and connector filters.
+ * Only the make and model are needed; the battery, connector and charging
+ * power are optional (the first-run screen asks for the make and model only).
+ */
 api.put('/me/car', requireAuth('driver'), (req, res) => {
   const b = req.body ?? {};
+  const given = v => v !== undefined && v !== null && v !== '';
   const brand = String(b.brand ?? '').trim().slice(0, 30);
   const model = String(b.model ?? '').trim().slice(0, 40);
   const year = Number(b.year);
-  const battery = Number(b.battery);
-  const maxKw = Number(b.maxKw);
+  const battery = given(b.battery) ? Number(b.battery) : null;
+  const maxKw = given(b.maxKw) ? Number(b.maxKw) : null;
   if (!brand || !model) return res.status(400).json({ error: 'Укажите марку и модель' });
   if (!Number.isInteger(year) || year < 2010 || year > new Date().getFullYear() + 1) return res.status(400).json({ error: 'Некорректный год выпуска' });
-  if (!Number.isFinite(battery) || battery < 10 || battery > 250) return res.status(400).json({ error: 'Ёмкость батареи — от 10 до 250 кВт·ч' });
-  if (!CAR_PORTS.includes(b.port)) return res.status(400).json({ error: 'Выберите разъём из списка' });
-  if (!Number.isFinite(maxKw) || maxKw < 3 || maxKw > 400) return res.status(400).json({ error: 'Мощность зарядки — от 3 до 400 кВт' });
+  if (battery !== null && (!Number.isFinite(battery) || battery < 10 || battery > 250)) return res.status(400).json({ error: 'Ёмкость батареи — от 10 до 250 кВт·ч' });
+  if (given(b.port) && !CAR_PORTS.includes(b.port)) return res.status(400).json({ error: 'Выберите разъём из списка' });
+  if (maxKw !== null && (!Number.isFinite(maxKw) || maxKw < 3 || maxKw > 400)) return res.status(400).json({ error: 'Мощность зарядки — от 3 до 400 кВт' });
   // Where the driver likes to stop charging; 80% is kinder to the battery and the queue.
   const chargeLimit = b.chargeLimit === undefined ? 80 : Number(b.chargeLimit);
   if (!Number.isInteger(chargeLimit) || chargeLimit < 50 || chargeLimit > 100) return res.status(400).json({ error: 'Лимит заряда — от 50 до 100%' });
   // The plate from the registration certificate (техпаспорт): optional, letters and digits only.
   const plate = String(b.plate ?? '').toUpperCase().replace(/[^A-Z0-9А-Я]/g, '').slice(0, 10);
   if (plate && plate.length < 6) return res.status(400).json({ error: 'Госномер — как в техпаспорте, например 01A123BC' });
-  const car = { brand, model, year, battery: Math.round(battery), port: b.port, maxKw: Math.round(maxKw), chargeLimit, ...(plate ? { plate } : {}) };
+  const car = {
+    brand, model, year,
+    ...(battery !== null ? { battery: Math.round(battery) } : {}),
+    ...(given(b.port) ? { port: b.port } : {}),
+    ...(maxKw !== null ? { maxKw: Math.round(maxKw) } : {}),
+    chargeLimit,
+    ...(plate ? { plate } : {}),
+  };
   db.update('accounts', req.account.id, { car });
   const account = db.byId('accounts', req.account.id);
   const granted = syncRewards(account);
@@ -1557,7 +1583,8 @@ function computeStats() {
   const d = db.data;
   const since = todayStart();
   const active = d.sessions.filter(s => s.status === 'active');
-  const today = d.sessions.filter(s => Date.parse(s.start) >= since);
+  // Each start parsed once (startOf): this runs on every start and stop.
+  const today = d.sessions.filter(s => startOf(s) >= since);
   const completed = today.filter(s => s.status === 'completed');
   const evseTotal = d.stations.reduce((n, s) => n + s.connectors.length, 0);
   const evseOnline = d.stations.reduce(
@@ -1682,6 +1709,7 @@ export function beginSession(account, stationId, connectorId, opts = {}) {
   const { station, connector } = findConnector(stationId, connectorId);
   if (!station || !connector) return { status: 404, error: 'Коннектор не найден' };
   if (demoStationHidden(station)) return { status: 409, error: 'Это демо-станция — зарядка на ней недоступна' };
+  if (testStation(station) && !seesTestNetworks(account)) return { status: 404, error: 'Коннектор не найден' };
   if (connector.status === 'occupied') return { status: 409, error: 'Коннектор уже занят' };
   if (connector.status === 'unavailable') return { status: 409, error: 'Коннектор недоступен' };
   if (db.byId('operators', station.operatorId)?.status === 'suspended') {
@@ -1819,6 +1847,7 @@ export function beginSession(account, stationId, connectorId, opts = {}) {
   // Starting here settles this driver's place in the station's queue.
   db.data.queues = db.data.queues.filter(q => !(q.stationId === station.id && q.userId === account.id));
   db.insert('sessions', session);
+  pendingStarts.delete(account.id);
 
   const vehicle = db.find('vehicles', v => v.driverId === account.id);
   if (vehicle) vehicle.status = 'charging';
@@ -1891,14 +1920,20 @@ export async function startCharge(account, b = {}) {
   // session opens when the partner reports it.
   const roamingStation = db.byId('stations', stationId);
   const roaming = roamerFor(roamingStation);
+  const remote = roaming || gateway?.isConnected(stationId);
+  if (remote && startPending(account.id)) return { status: 409, body: { error: 'Запуск уже отправлен на станцию — подождите' } };
   if (roaming) {
     const check = beginSession(account, stationId, connectorId, { dryRun: true, corporate, family, credit });
     if (check.error) return { status: check.status, body: { error: check.error } };
     remember();
     const connector = roamingStation.connectors.find(c => c.id === connectorId);
-    const accepted = await roaming.startRemote(roamingStation, connector, account);
+    pendingStarts.set(account.id, Date.now());
+    const accepted = await roaming.startRemote(roamingStation, connector, account).catch(() => null);
     // A roamer may say why it refused ({ error }); otherwise the generic answer.
-    if (!accepted || accepted.error) return { status: accepted?.error ? 409 : 502, body: { error: accepted?.error ?? 'Сеть партнёра не приняла команду запуска' } };
+    if (!accepted || accepted.error) {
+      pendingStarts.delete(account.id);
+      return { status: accepted?.error ? 409 : 502, body: { error: accepted?.error ?? 'Сеть партнёра не приняла команду запуска' } };
+    }
     return { status: 202, body: { pending: true, stats: statsFor(account) } };
   }
 
@@ -1908,8 +1943,12 @@ export async function startCharge(account, b = {}) {
     const check = beginSession(account, stationId, connectorId, { dryRun: true, corporate, family, credit });
     if (check.error) return { status: check.status, body: { error: check.error } };
     remember();
-    const accepted = await gateway.remoteStart(stationId, connectorId, account.id);
-    if (!accepted) return { status: 502, body: { error: 'Станция не приняла команду запуска' } };
+    pendingStarts.set(account.id, Date.now());
+    const accepted = await gateway.remoteStart(stationId, connectorId, account.id).catch(() => false);
+    if (!accepted) {
+      pendingStarts.delete(account.id);
+      return { status: 502, body: { error: 'Станция не приняла команду запуска' } };
+    }
     return { status: 202, body: { pending: true, stats: statsFor(account) } };
   }
 
@@ -1928,6 +1967,11 @@ api.post('/sessions/start', requireAuth('driver', 'business', 'admin'), async (r
  * when it reports one, otherwise from the demo charging curve.
  */
 export function completeSession(session, actor, { energyKwh = null, simulated = false, cost: billed = null } = {}) {
+  // Billed once, whatever asks twice: a network resending its final record,
+  // a stop racing the station's own report. The second call changes nothing.
+  if (session.status !== 'active') {
+    return { session, transaction: db.find('transactions', t => t.sessionId === session.id) ?? null, already: true };
+  }
   const minutes = Math.max(1, (Date.now() - new Date(session.start).getTime()) / 60000);
   // Demo charging curve: what a car really draws (DC tapers, AC is capped by
   // the onboard charger), capped at 80 kWh so short demos stay readable.
@@ -2280,7 +2324,7 @@ function bookingHolding(stationId, connectorId, at = Date.now()) {
 
 api.post('/stations/:id/bookings', requireAuth('driver', 'business'), featureOn('bookings'), (req, res) => {
   const station = db.byId('stations', req.params.id);
-  if (!station) return res.status(404).json({ error: 'Станция не найдена' });
+  if (!station || stationHiddenFor(station, req.account)) return res.status(404).json({ error: 'Станция не найдена' });
   const connector = station.connectors.find(c => c.id === req.body?.connectorId);
   if (!connector) return res.status(404).json({ error: 'Коннектор не найден' });
   if (connector.status === 'unavailable') return res.status(409).json({ error: 'Коннектор недоступен' });
@@ -2372,6 +2416,8 @@ api.delete('/bookings/:id', requireAuth('driver', 'business', 'admin'), (req, re
   // Cancelling before the window opens gets the fee back.
   const refunded = Date.now() < ms(booking.startsAt);
   if (refunded && db.data.wallets[booking.walletId]) db.data.wallets[booking.walletId].balance += booking.fee;
+  // Kept on the booking, so the wallet can be checked against its records.
+  booking.refunded = refunded && booking.fee > 0;
   db.save();
 
   emit({
@@ -2598,6 +2644,8 @@ api.post('/wallets/:id/balance', requireAuth('admin'), (req, res) => {
   const wallet = Object.hasOwn(db.data.wallets, req.params.id) ? db.data.wallets[req.params.id] : null;
   if (!wallet) return res.status(404).json({ error: 'Кошелёк не найден' });
 
+  // The sum before goes into the log too: a correction must be traceable both ways.
+  const before = wallet.balance;
   wallet.balance = balance;
   db.save();
   emit({
@@ -2606,6 +2654,7 @@ api.post('/wallets/:id/balance', requireAuth('admin'), (req, res) => {
     actor: req.account.name,
     message: `Баланс ${req.params.id} скорректирован → ${balance.toLocaleString('ru-RU')} сум`,
     entity: req.params.id,
+    payload: { before, balance, amount: balance - before },
   });
   res.json({ wallet });
 });

@@ -4,28 +4,29 @@ import { Zap, CheckCircle, Plus, Wallet, Moon } from 'lucide-react';
 import { useSync } from '../../../lib/sync';
 import { BRAND } from '../../../brand';
 import { CarBonusBanner } from './Car';
+import { EV_MODELS, FIRST_RUN_BRANDS } from '../../../lib/evModels';
 
 export function OnboardingScreen({ onComplete }: { onComplete: () => void }) {
   const { actions, updateAccount } = useSync();
   const [step, setStep] = useState(0);
   const [carBrand, setCarBrand] = useState('BYD');
   const [carModel, setCarModel] = useState('');
-  const [battery, setBattery] = useState(60);
-  const [connector, setConnector] = useState('CCS2');
+  // «Другая модель»: typed in, when the car is not in the list.
+  const [ownModel, setOwnModel] = useState(false);
   const [saving, setSaving] = useState(false);
   const [carError, setCarError] = useState('');
 
-  const onboardBrands = ['BYD', 'Hyundai', 'Kia', 'Tesla', 'Chevrolet', 'Geely', 'Zeekr', 'Другая'];
-  const batteryOptions = [40, 60, 77, 82, 100];
-  const connectorOptions = ['CCS2', 'GB/T DC', 'Type 2', 'CHAdeMO'];
+  // Only cars that charge from a plug: electric and plug-in hybrids (src/lib/evModels.ts).
+  const onboardBrands = [...Object.keys(EV_MODELS).slice(0, FIRST_RUN_BRANDS), 'Другая'];
+  const models = EV_MODELS[carBrand] ?? [];
 
   const saveCar = async () => {
     if (!carModel.trim()) return setStep(1);
     setSaving(true);
     setCarError('');
     try {
-      const maxKw = connector === 'Type 2' ? 11 : connector === 'CHAdeMO' ? 50 : 150;
-      const { user } = await actions.saveCar('driver', { brand: carBrand === 'Другая' ? 'Другая марка' : carBrand, model: carModel.trim(), year: new Date().getFullYear(), battery, port: connector, maxKw });
+      // Only the make and model: the battery and connector can be added later in the profile.
+      const { user } = await actions.saveCar('driver', { brand: carBrand === 'Другая' ? 'Другая марка' : carBrand, model: carModel.trim(), year: new Date().getFullYear() });
       updateAccount('driver', user);
       setStep(1);
     } catch (e) {
@@ -39,38 +40,33 @@ export function OnboardingScreen({ onComplete }: { onComplete: () => void }) {
     <div key="car" className="flex-1 overflow-y-auto px-4 py-4 space-y-4" style={{ animation: 'enter-up 0.35s ease both' }}>
       <div className="text-center pb-2">
         <h2 className="text-lg font-bold text-slate-900">Ваш автомобиль</h2>
-        <p className="text-sm text-slate-400">Чтобы показывать подходящие разъёмы, время и стоимость зарядки</p>
+        <p className="text-sm text-slate-400">Марка и модель — остальное можно добавить потом в профиле</p>
       </div>
       <CarBonusBanner />
       <div className="bg-white rounded-2xl border border-slate-100 p-4">
         <p className="text-xs font-semibold text-slate-500 mb-3">МАРКА</p>
         <div className="grid grid-cols-4 gap-2">
           {onboardBrands.map(b => (
-            <button key={b} onClick={() => setCarBrand(b)} aria-pressed={carBrand === b} className={`py-2.5 rounded-xl text-xs font-semibold transition-all ${carBrand === b ? 'bg-sky-500 text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}>{b}</button>
+            <button key={b} onClick={() => { setCarBrand(b); setCarModel(''); setOwnModel(false); }} aria-pressed={carBrand === b} className={`py-2.5 rounded-xl text-xs font-semibold transition-all ${carBrand === b ? 'bg-sky-500 text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}>{b}</button>
           ))}
         </div>
       </div>
       <div className="bg-white rounded-2xl border border-slate-100 p-4">
         <p className="text-xs font-semibold text-slate-500 mb-2">МОДЕЛЬ</p>
-        <input value={carModel} onChange={e => setCarModel(e.target.value)} aria-label="Модель" placeholder={carBrand === 'BYD' ? 'Например: Song Plus' : carBrand === 'Hyundai' ? 'Например: Ioniq 5' : 'Модель'} className="w-full text-sm border border-slate-200 rounded-xl px-3 py-2.5 outline-none focus:border-sky-400 text-slate-800 placeholder:text-slate-300" />
-      </div>
-      <div className="bg-white rounded-2xl border border-slate-100 p-4">
-        <p className="text-xs font-semibold text-slate-500 mb-3">ЁМКОСТЬ БАТАРЕИ</p>
-        <div className="flex gap-2">
-          {batteryOptions.map(b => (
-            <button key={b} onClick={() => setBattery(b)} aria-pressed={battery === b} className={`flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all ${battery === b ? 'bg-sky-500 text-white' : 'bg-slate-50 text-slate-600'}`}>
-              {b}<span className="block text-[10px] font-normal opacity-70">кВт·ч</span>
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="bg-white rounded-2xl border border-slate-100 p-4">
-        <p className="text-xs font-semibold text-slate-500 mb-3">БЫСТРАЯ ЗАРЯДКА</p>
-        <div className="grid grid-cols-2 gap-2">
-          {connectorOptions.map(c => (
-            <button key={c} onClick={() => setConnector(c)} aria-pressed={connector === c} className={`py-2.5 rounded-xl text-xs font-semibold transition-all ${connector === c ? 'bg-sky-500 text-white' : 'bg-slate-50 text-slate-600'}`}>{c}</button>
-          ))}
-        </div>
+        {models.length > 0 && (
+          <div className="grid grid-cols-3 gap-2">
+            {models.map(m => (
+              <button key={m} onClick={() => { setOwnModel(false); setCarModel(m); }} aria-pressed={!ownModel && carModel === m}
+                className={`min-h-[40px] px-1.5 py-2 rounded-xl text-xs font-semibold leading-tight transition-all ${!ownModel && carModel === m ? 'bg-sky-500 text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}>{m}</button>
+            ))}
+            <button onClick={() => { setOwnModel(true); setCarModel(''); }} aria-pressed={ownModel}
+              className={`min-h-[40px] px-1.5 py-2 rounded-xl text-xs font-semibold leading-tight transition-all ${ownModel ? 'bg-sky-500 text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}>Другая модель</button>
+          </div>
+        )}
+        {(ownModel || !models.length) && (
+          <input value={carModel} onChange={e => setCarModel(e.target.value)} aria-label="Модель" autoFocus={ownModel} placeholder={models.length ? 'Введите модель' : 'Марка и модель'}
+            className={`${models.length ? 'mt-2 ' : ''}w-full text-base border border-slate-200 rounded-xl px-3 py-2.5 outline-none focus:border-sky-400`} />
+        )}
       </div>
       {carError && <p className="text-xs text-red-500 px-1">{carError}</p>}
     </div>,

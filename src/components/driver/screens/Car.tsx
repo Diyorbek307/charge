@@ -5,19 +5,10 @@ import { useLiveStations } from '../../../lib/live';
 import { plural } from '../../../lib/analytics';
 import { useSync } from '../../../lib/sync';
 import { samePort } from '../../../lib/geo';
+import { EV_MODELS } from '../../../lib/evModels';
 
-export const carBrands: Record<string, string[]> = {
-  'BYD': ['Han EV', 'Atto 3', 'Tang EV', 'Seal', 'Dolphin'],
-  'Hyundai': ['Ioniq 5', 'Ioniq 6', 'Kona Electric'],
-  'Kia': ['EV6', 'EV9', 'Niro EV'],
-  'Tesla': ['Model 3', 'Model Y', 'Model S', 'Model X'],
-  'BMW': ['i3', 'i4', 'iX', 'iX3'],
-  'Mercedes': ['EQA', 'EQB', 'EQC', 'EQS'],
-  'Volkswagen': ['ID.3', 'ID.4', 'ID.6'],
-  'Chevrolet': ['Bolt EV', 'Bolt EUV'],
-  'Audi': ['e-tron', 'Q4 e-tron', 'A6 e-tron'],
-  'Nio': ['ET5', 'ET7', 'ES8'],
-};
+/** Electric cars and plug-in hybrids, by brand (src/lib/evModels.ts). */
+export const carBrands: Record<string, string[]> = EV_MODELS;
 
 export const portTypes: { type: string; label: string; maxKw: number }[] = [
   { type: 'CCS2', label: 'CCS2 (DC)', maxKw: 150 },
@@ -51,7 +42,7 @@ export function AddCarScreen({ onBack, onSave }: { onBack: () => void; onSave: (
   const [model, setModel] = useState(saved?.model ?? 'Han EV');
   const [year, setYear] = useState(saved?.year ?? 2024);
   const [battery, setBattery] = useState(saved?.battery ?? 85);
-  const [port, setPort] = useState(saved?.port.replace(/^Type (\d)$/, 'Type$1') ?? 'CCS2');
+  const [port, setPort] = useState(saved?.port?.replace(/^Type (\d)$/, 'Type$1') ?? 'CCS2');
   const [maxKw, setMaxKw] = useState(saved?.maxKw ?? 150);
   const [chargeLimit, setChargeLimit] = useState(saved?.chargeLimit ?? 80);
   const [plate, setPlate] = useState(saved?.plate ?? '');

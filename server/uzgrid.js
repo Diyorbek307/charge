@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { DEFAULT_COMMISSION } from './commission.js';
 import { db } from './db.js';
-import { api, beginSession, completeSession, meterSession, emit, setRoaming, requireAuth } from './api.js';
+import { api, beginSession, clearPendingStart, completeSession, meterSession, emit, setRoaming, requireAuth } from './api.js';
 import { STANDARD, STATUS } from './ocpi.js';
 
 /**
@@ -391,6 +391,7 @@ const handlers = {
       noteStart({ result: e.data.status === 'accepted' ? 'accepted' : 'rejected', code: e.data.status === 'accepted' ? null : e.data.status, detail: e.data.detail ?? null });
     }
     if (e.data.status !== 'accepted') {
+      if (p.kind === 'start') clearPendingStart(p.accountId);
       const station = db.byId('stations', p.stationId);
       emit({
         type: 'session.failed',
@@ -444,6 +445,8 @@ const handlers = {
     const session = sessionOf(e.data?.session_id);
     if (!session || session.status !== 'active') return;
     const cdr = await call(`/cdrs/${encodeURIComponent(e.data.cdr_id)}`);
+    // The same event may arrive twice; the first one settled it while we waited.
+    if (session.status !== 'active') return;
     settle(session, cdr);
   },
 

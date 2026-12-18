@@ -102,8 +102,8 @@ export function ProfileScreen({ onNavigate }: { onNavigate: (s: string) => void 
               <div className="w-10 h-10 bg-sky-100 rounded-xl flex items-center justify-center"><Car size={20} className="text-sky-600" /></div>
               <div className="flex-1">
                 <p className="text-sm font-semibold text-slate-800">{`${car.brand} ${car.model}`}</p>
-                <p className="text-xs text-slate-400">{`${car.year} · ${car.battery} кВт·ч · ${car.port} · до ${car.maxKw} кВт`}</p>
-                <p className="text-xs text-sky-600">{`Лимит ${car.chargeLimit ?? 80}% · запас хода ≈ ${Math.round((car.battery * (car.chargeLimit ?? 80)) / 100 / 0.18)} км`}</p>
+                <p className="text-xs text-slate-400">{car.battery && car.port && car.maxKw ? `${car.year} · ${car.battery} кВт·ч · ${car.port} · до ${car.maxKw} кВт` : String(car.year)}</p>
+                {car.battery ? <p className="text-xs text-sky-600">{`Лимит ${car.chargeLimit ?? 80}% · запас хода ≈ ${Math.round((car.battery * (car.chargeLimit ?? 80)) / 100 / 0.18)} км`}</p> : null}
               </div>
               <ChevronRight size={16} className="text-slate-400" />
             </button>

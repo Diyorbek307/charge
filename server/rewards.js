@@ -29,7 +29,7 @@ const cityOf = s => db.byId('stations', s.stationId)?.city ?? null;
 
 /** What can be earned, and how far along the driver is. */
 export const ACHIEVEMENTS = [
-  { id: 'car', icon: '🚗', title: 'Мой автомобиль', desc: 'Укажите марку, модель, батарею и разъём своей машины', goal: 1, progress: a => (a.car?.brand && a.car?.model && a.car?.battery && a.car?.port ? 1 : 0) },
+  { id: 'car', icon: '🚗', title: 'Мой автомобиль', desc: 'Укажите марку и модель своей машины', goal: 1, progress: a => (a.car?.brand && a.car?.model ? 1 : 0) },
   // Paid once per passport, not per account (server/passport.js refuses a passport already in use).
   { id: 'passport', icon: '🪪', title: 'Паспорт водителя', desc: 'Укажите серию и номер паспорта, ПИНФЛ и дату рождения', goal: 1, progress: a => (a.passport?.at ? 1 : 0) },
   { id: 'first', icon: '⚡', title: 'Первая зарядка', desc: 'Зарядитесь хотя бы на 5 кВт·ч', goal: 1, progress: (a, s) => (s.some(x => x.energy >= 5) ? 1 : 0) },

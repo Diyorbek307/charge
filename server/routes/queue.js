@@ -3,7 +3,7 @@
 import { db } from '../db.js';
 import { plusActive } from '../plus.js';
 import { fleetPriority } from '../fleet.js';
-import { api, emit, featureOn, pruneQueues, requireAuth, unheldFree } from '../api.js';
+import { api, emit, featureOn, pruneQueues, requireAuth, stationHiddenFor, unheldFree } from '../api.js';
 
 // ---------------------------------------------------------------------------
 // Station queue — wait for a busy station instead of circling the car park.
@@ -11,7 +11,7 @@ import { api, emit, featureOn, pruneQueues, requireAuth, unheldFree } from '../a
 
 api.post('/stations/:id/queue', requireAuth('driver', 'business'), featureOn('queue'), (req, res) => {
   const station = db.byId('stations', req.params.id);
-  if (!station) return res.status(404).json({ error: 'Станция не найдена' });
+  if (!station || stationHiddenFor(station, req.account)) return res.status(404).json({ error: 'Станция не найдена' });
 
   const account = req.account;
   pruneQueues();

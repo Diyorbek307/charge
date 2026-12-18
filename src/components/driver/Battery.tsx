@@ -52,7 +52,7 @@ export default function BatteryScreen({ onBack, onAddCar }: { onBack: () => void
         <button onClick={onBack} aria-label="Назад" className="p-2 rounded-xl bg-slate-100"><ArrowLeft size={18} className="text-slate-600" /></button>
         <div>
           <h1 className="text-base font-bold text-slate-900">Здоровье батареи</h1>
-          <p className="text-xs text-slate-500">{car ? `${car.brand} ${car.model} · ${car.battery} кВт·ч по паспорту` : 'По вашим зарядкам'}</p>
+          <p className="text-xs text-slate-500">{car ? (car.battery ? `${car.brand} ${car.model} · ${car.battery} кВт·ч по паспорту` : `${car.brand} ${car.model}`) : 'По вашим зарядкам'}</p>
         </div>
       </div>
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">

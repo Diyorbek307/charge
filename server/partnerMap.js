@@ -38,6 +38,8 @@ export function spectreSites(raw) {
     const lng = Number(c?.location?.lng);
     if (!UUID.test(String(c?.public_id ?? '')) || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
     const name = String(c.name ?? '').slice(0, 120);
+    // The network's own test chargers are in its public list too: not for drivers.
+    if (/\b(test|demo|sandbox)\b/i.test(name)) continue;
     const charger = { id: c.public_id, name, power: Number(c.power_kw) || null, hybrid: /hybrid/i.test(name), link: spectreLink(c.public_id) };
     const near = sites.find(s => metres(s, { lat, lng }) < 60);
     if (near) {

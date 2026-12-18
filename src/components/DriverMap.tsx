@@ -505,7 +505,7 @@ export default function DriverMap({ onSelectStation, onOpenWallet, onSos, hideCh
       c =>
         (connector === 'all' || samePort(c.type, connector)) &&
         powerTest(c.power) &&
-        (!onlyMine || !car || samePort(c.type, car.port) || (car.port === 'CCS2' && samePort(c.type, 'Type 2'))) &&
+        (!onlyMine || !car?.port || samePort(c.type, car.port) || (car.port === 'CCS2' && samePort(c.type, 'Type 2'))) &&
         (!onlyFree || c.status === 'available'),
     );
     if (!conns.length) return false;
@@ -534,10 +534,22 @@ export default function DriverMap({ onSelectStation, onOpenWallet, onSos, hideCh
   // One tap to a station: the nearest with a free connector that fits the car, the cheapest now within 15 km, the last one charged at.
   const tariffK = useTariffNow();
   const from = here ?? lastKnown();
-  const fits = (type: string) => !car || samePort(type, car.port) || (car.port === 'CCS2' && samePort(type, 'Type 2'));
+  const fits = (type: string) => !car?.port || samePort(type, car.port) || (car.port === 'CCS2' && samePort(type, 'Type 2'));
   const freeFor = (s: Station) => openNow(s.hours) && s.connectors.some(c => c.status === 'available' && fits(c.type));
   const away = (s: Station) => (from ? km(from, { lat: s.geoLat, lng: s.geoLng }) : 0);
   const nearestFree = from ? [...stations].filter(freeFor).sort((a, b) => away(a) - away(b))[0] ?? null : null;
+  // A partner network's station (Spectre) has no live status, but when one is
+  // nearer than any free station of ours, the hint points to it, not to a far one.
+  const nearestPartner = useMemo(() => {
+    if (!from || !partners.length) return null;
+    let best: { site: PartnerSite; d: number } | null = null;
+    for (const site of partners) {
+      const d = km(from, site);
+      if (!best || d < best.d) best = { site, d };
+    }
+    return best;
+  }, [from?.lat, from?.lng, partners]); // eslint-disable-line react-hooks/exhaustive-deps
+  const partnerFirst = nearestPartner && (!nearestFree || nearestPartner.d < away(nearestFree)) ? nearestPartner : null;
   const cheapestNear = from
     ? [...stations]
         .filter(s => freeFor(s) && away(s) <= 15)
@@ -846,9 +858,14 @@ export default function DriverMap({ onSelectStation, onOpenWallet, onSos, hideCh
                   ))}
                 </div>
 
-                {(nearestFree || cheapestNear || lastStation) && (
+                {(nearestFree || partnerFirst || cheapestNear || lastStation) && (
                   <div className="mt-2.5 px-3 flex gap-2 overflow-x-auto no-scrollbar" role="group" aria-label="Быстро">
-                    {nearestFree && (
+                    {partnerFirst ? (
+                      <button onClick={() => { setPartnerPick(partnerFirst.site); setTarget({ lat: partnerFirst.site.lat, lng: partnerFirst.site.lng, zoom: 15, n: Date.now() }); }} className="shrink-0 h-10 pl-2 pr-3.5 rounded-2xl bg-[#111] text-white text-sm font-semibold inline-flex items-center gap-2 active:scale-[0.97] transition-transform">
+                        <span className="w-6 h-6 rounded-lg bg-[#C6F432] text-[#111] grid place-items-center"><Zap size={14} /></span>
+                        {`Ближайшая станция · ≈ ${fmtKm(partnerFirst.d)}`}
+                      </button>
+                    ) : nearestFree && (
                       <button onClick={() => pick(nearestFree)} className="shrink-0 h-10 pl-2 pr-3.5 rounded-2xl bg-[#111] text-white text-sm font-semibold inline-flex items-center gap-2 active:scale-[0.97] transition-transform">
                         <span className="w-6 h-6 rounded-lg bg-[#C6F432] text-[#111] grid place-items-center"><Zap size={14} /></span>
                         {`Ближайшая свободная · ≈ ${fmtKm(away(nearestFree))}`}
@@ -872,7 +889,7 @@ export default function DriverMap({ onSelectStation, onOpenWallet, onSos, hideCh
                 <div className="mt-2 px-3 flex gap-1.5 overflow-x-auto no-scrollbar" role="group" aria-label="Быстрые фильтры">
                   <button onClick={() => setOnlyPromo(v => !v)} aria-pressed={onlyPromo} className={chip(onlyPromo, 'yellow')}><Percent size={13} />Скидки</button>
                   <button onClick={() => setOnlyFree(v => !v)} aria-pressed={onlyFree} className={chip(onlyFree, 'green')}>Свободные</button>
-                  {car && (
+                  {car?.port && (
                     <button onClick={() => setOnlyMine(v => !v)} aria-pressed={onlyMine} className={chip(onlyMine)}>{`Для ${car.brand} ${car.model}`}</button>
                   )}
                   <button onClick={() => setOpenOnly(v => !v)} aria-pressed={openOnly} className={chip(openOnly, 'green')}>Открыто сейчас</button>

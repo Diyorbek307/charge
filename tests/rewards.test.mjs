@@ -65,7 +65,8 @@ describe('Voli rewards', () => {
     const carBefore = before.achievements.find(a => a.id === 'car');
     assert.equal(carBefore.amount, 50_000);
     assert.equal(carBefore.grantedAt, null);
-    const car = { brand: 'BYD', model: 'Song Plus', year: 2025, battery: 72, port: 'CCS2', maxKw: 110, chargeLimit: 80 };
+    // The make and model are enough: that is all the first-run screen asks.
+    const car = { brand: 'BYD', model: 'Song Plus', year: 2025 };
     const saved = await call('/me/car', { method: 'PUT', token, body: car });
     assert.equal(saved.status, 200);
     assert.ok(saved.data.granted.some(g => g.kind === 'car' && g.amount === 50_000));

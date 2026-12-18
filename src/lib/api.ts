@@ -121,9 +121,12 @@ export interface Car {
   brand: string;
   model: string;
   year: number;
-  battery: number;
-  port: string;
-  maxKw: number;
+  /** Battery capacity, kWh, if the driver gave it. */
+  battery?: number;
+  /** Fast-charging connector, if the driver gave it; with none every connector counts as fitting. */
+  port?: string;
+  /** Peak charging power, kW, if the driver gave it. */
+  maxKw?: number;
   /** Stop charging at this level, %; 80 by default. */
   chargeLimit?: number;
   /** Plate number from the registration certificate. */
