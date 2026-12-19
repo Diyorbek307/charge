@@ -4,7 +4,7 @@ import { alertTeam } from './alerts.js';
 
 /**
  * Voli buys a network's charging ahead (contract edition of 24.11.2026): at the
- * start Voli prepays 5 000 kWh for the first period — a month, or a week once
+ * start Voli prepays 10 000 kWh for the first period — a month, or a week once
  * demand grows — at the network's price, whether drivers use it or not. The
  * volume of every later period is agreed separately (Voli's request, confirmed
  * by the network); the admin enters it once agreed. A period with no agreed
@@ -17,7 +17,8 @@ import { alertTeam } from './alerts.js';
  * Voli has paid. A change of price or month/week applies from the next period.
  */
 
-export const MIN_KWH = 5000;
+// Raised from 5 000 on 19.12.2026 (owner); periods already made keep what they were made with.
+export const MIN_KWH = 10_000;
 const DAY = 86400_000;
 const TZ = 5 * 3600_000; // Asia/Tashkent
 const PAY_DAYS = 5; // 3 banking days after the start, with a weekend in between
@@ -258,7 +259,7 @@ api.get('/admin/volume', requireAuth('admin'), (_req, res) => {
 
 /**
  * Sets or changes a network's terms: price, month or week, the first period's
- * start. The first period is always the start volume of 5 000 kWh; the current
+ * start. The first period is always the start volume of MIN_KWH; the current
  * period keeps its price, the change applies from the next.
  */
 api.post('/admin/operators/:id/volume', requireAuth('admin'), (req, res) => {

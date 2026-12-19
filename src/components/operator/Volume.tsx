@@ -7,7 +7,7 @@ import { downloadVolumeAct } from '../../lib/volumeAct';
 import { Page, Card, Kpi, Pill, Empty } from '../admin/ui';
 
 /**
- * Voli buys the network's charging ahead: 5 000 kWh prepaid at the start, paid
+ * Voli buys the network's charging ahead: 10 000 kWh prepaid at the start, paid
  * whether drivers use it or not; later periods take the volume both sides agree.
  * Shared by the network's cabinet and the admin (who also gets the buttons).
  */
@@ -175,11 +175,11 @@ export function OperatorVolumeFinance({ data, reload }: { data: VolumeView; relo
   return (
     <Page
       title="Финансы"
-      subtitle={`На старте Voli оплачивает вашей сети авансом ${kwh(deal.kwh ?? 5000)} по ${money(deal.price)} за 1 кВт·ч, сколько бы водители ни израсходовали. Объём следующих периодов Voli и ваша сеть согласуют отдельно, по заявке.`}
+      subtitle={`На старте Voli оплачивает вашей сети авансом ${kwh(deal.kwh ?? 10_000)} по ${money(deal.price)} за 1 кВт·ч, сколько бы водители ни израсходовали. Объём следующих периодов Voli и ваша сеть согласуют отдельно, по заявке.`}
       actions={<ExportButton name="voli-volume" title="Выкуп объёма Voli" portal="operator" headers={EXPORT_HEADERS} rows={exportRows(data.periods)} />}
     >
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Kpi label="Выкуплено на период" value={num(cur?.total ?? deal.kwh ?? 5000)} sub={cur?.carriedIn ? `кВт·ч · в том числе ${num(cur.carriedIn)} перенесено` : 'кВт·ч'} icon={<Package size={14} />} tone="sky" />
+        <Kpi label="Выкуплено на период" value={num(cur?.total ?? deal.kwh ?? 10_000)} sub={cur?.carriedIn ? `кВт·ч · в том числе ${num(cur.carriedIn)} перенесено` : 'кВт·ч'} icon={<Package size={14} />} tone="sky" />
         <Kpi label="Израсходовано" value={num(cur?.used ?? 0)} sub={`кВт·ч · ${num(cur?.sessions ?? 0)} зарядок`} icon={<Zap size={14} />} tone="emerald" />
         <Kpi label={cur?.over ? 'Сверх объёма' : 'Остаток'} value={num(cur?.over || cur?.left || 0)} sub="кВт·ч" icon={<Battery size={14} />} tone={cur?.over ? 'red' : 'violet'} />
         <Kpi label="Получено от Voli" value={money(paid, false)} sub="сум за всё время" icon={<Banknote size={14} />} tone="amber" />

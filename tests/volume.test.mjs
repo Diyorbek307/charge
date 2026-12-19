@@ -67,7 +67,7 @@ test('volume terms: periods from the start date, usage, carry-over, prepayment m
   assert.equal((await bad({ price: 1500, period: 'year', start: daysAgo(40) })).status, 400);
   assert.equal((await call('/admin/operators/op-001/volume', { method: 'POST', token: op, body: { price: 1, period: 'month', start: daysAgo(1) } })).status, 403);
 
-  // Started 40 days ago, monthly: the start period of 5 000 kWh and the current one, whose volume nobody agreed.
+  // Started 40 days ago, monthly: the start period of 10 000 kWh and the current one, whose volume nobody agreed.
   const set = await bad({ price: 1500, period: 'month', start: daysAgo(40) });
   assert.equal(set.status, 200, JSON.stringify(set.data));
   const [cur, first] = set.data.periods;
@@ -76,8 +76,8 @@ test('volume terms: periods from the start date, usage, carry-over, prepayment m
   assert.equal(first.start, true);
   assert.equal(cur.current, true);
   assert.equal(first.from, daysAgo(40));
-  assert.equal(first.kwh, 5000);
-  assert.equal(first.amount, 5000 * 1500, 'Voli pays for the whole start volume, whatever was used');
+  assert.equal(first.kwh, 10_000);
+  assert.equal(first.amount, 10_000 * 1500, 'Voli pays for the whole start volume, whatever was used');
   assert.equal(cur.kwh, 0);
   assert.equal(cur.carriedIn, 0, 'the rest moves on only when both sides agree');
   assert.equal(cur.status, 'actual', 'no agreed volume: paid by the fact, never overdue');
@@ -96,7 +96,7 @@ test('volume terms: periods from the start date, usage, carry-over, prepayment m
   assert.equal((await call(`/admin/volume/${cur.id}/kwh`, { method: 'POST', token: admin, body: { kwh: -5 } })).status, 400);
   const late = await call(`/admin/volume/${cur.id}/kwh`, { method: 'POST', token: admin, body: { kwh: 3000 } });
   assert.equal(late.status, 200);
-  assert.equal(late.data.kwh, 3000, 'later volumes are whatever both sides agree, below 5 000 too');
+  assert.equal(late.data.kwh, 3000, 'later volumes are whatever both sides agree, below 10 000 too');
   assert.equal(late.data.amount, 3000 * 1500);
   assert.equal(late.data.status, 'due', 'agreed late: the prepayment is due from the agreement, not overdue at once');
 
@@ -107,7 +107,7 @@ test('volume terms: periods from the start date, usage, carry-over, prepayment m
 
   // The network sees the same, and has no commission statements from the start month on.
   const mine = (await call('/operator/volume', { token: op })).data;
-  assert.equal(mine.deal.kwh, 5000);
+  assert.equal(mine.deal.kwh, 10_000);
   assert.equal(mine.deal.next.kwh, 8000);
   assert.deepEqual(mine.periods.map(p => p.id), set.data.periods.map(p => p.id));
   const a = (await call('/analytics?days=120', { token: admin })).data;

@@ -12,7 +12,7 @@ import { PeriodsTable, UsageBar, kwh, range } from '../operator/Volume';
  * period (after the bank transfer).
  */
 
-const MIN_KWH = 5000;
+const MIN_KWH = 10_000;
 const today = () => new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10);
 const small = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-500 hover:bg-slate-50 whitespace-nowrap';
 const input = 'mt-1 w-full h-10 px-3 rounded-xl border border-slate-200 text-sm text-slate-800 bg-white';
@@ -257,7 +257,7 @@ export default function VolumeDeals() {
       title="Выкуп объёма у сетей"
       right={<button onClick={() => setShowAll(x => !x)} className="text-xs font-semibold text-sky-600">{showAll ? 'Только с договором' : 'Все сети'}</button>}
     >
-      <p className="px-5 pt-1 pb-3 text-sm text-slate-500">На старте Voli оплачивает сети авансом 5 000 кВт·ч, независимо от продаж. Объём следующих периодов согласуется с сетью отдельно; пока он не согласован, зарядки оплачиваются по факту. Остаток переносится, только если обе стороны согласны.</p>
+      <p className="px-5 pt-1 pb-3 text-sm text-slate-500">На старте Voli оплачивает сети авансом 10 000 кВт·ч, независимо от продаж. Объём следующих периодов согласуется с сетью отдельно; пока он не согласован, зарядки оплачиваются по факту. Остаток переносится, только если обе стороны согласны.</p>
       {overdue.length > 0 && (
         <div className="mx-5 mb-3 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           <AlertTriangle size={18} className="shrink-0 mt-0.5" />
