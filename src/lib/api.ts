@@ -904,7 +904,18 @@ export interface AdminUsers {
   active: number;
   newWeek: number;
   blocked: number;
+  /** How many match the search and filter; `users` is one page of them when a page was asked for. */
+  count: number;
+  page: number;
   users: AdminUser[];
+}
+
+export interface AdminUsersQuery {
+  q?: string;
+  filter?: 'all' | 'active' | 'idle' | 'blocked';
+  page?: number;
+  /** Drivers per page; left out, all of them (for the export). */
+  per?: number;
 }
 
 /** A station photo a driver sent, waiting for the admin (server/driverPhotos.js). */
@@ -1211,7 +1222,12 @@ export const apiClient = {
   ocppLog: (portal: Portal) => request<OcppLogEntry[]>('/ocpp/log', { portal }),
   ocppCommand: (portal: Portal, stationId: string, body: { action: string; type?: string; requestedMessage?: string; connectorId?: string }) =>
     post<{ status: string }>(`/ocpp/chargepoints/${stationId}/command`, body, portal),
-  adminUsers: (portal: Portal) => request<AdminUsers>('/admin/users', { portal }),
+  adminUsers: (portal: Portal, query: AdminUsersQuery = {}) => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(query)) if (v !== undefined && v !== '') params.set(k, String(v));
+    const qs = params.toString();
+    return request<AdminUsers>(`/admin/users${qs ? `?${qs}` : ''}`, { portal });
+  },
   adminGrowth: () => request<Growth>('/admin/growth', { portal: 'admin' }),
   adminInvestor: () => request<Investor>('/admin/investor', { portal: 'admin' }),
   adminInbox: () => request<AdminInbox>('/admin/inbox', { portal: 'admin' }),

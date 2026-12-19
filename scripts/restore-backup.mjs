@@ -5,7 +5,9 @@
  *
  * <file> is a copy from the admin's "Состояние системы" page (.ndjson.gz, or
  * .json.gz from before 19.12.2026) or one from the backup mailbox (.voli,
- * encrypted; needs BACKUP_KEY set to the same key the server had). The copy is
+ * encrypted; needs BACKUP_KEY set to the same key the server had; a big one
+ * comes in parts, .voli.001, .002, …: give the first, the rest are read from
+ * the same folder). The copy is
  * checked first and its contents shown; only with --yes is it written, to
  * DATABASE_URL when that is set, otherwise to the local journal in DATA_DIR,
  * all of it in place of what is there. Stop the server before writing: a
@@ -21,7 +23,22 @@ if (!file) {
   process.exit(1);
 }
 
-let buf = fs.readFileSync(file);
+// A big copy comes by mail in parts (copy.voli.001, .002, …): read together, in order.
+function readParts(first) {
+  const m = /^(.*)\.(\d{3})$/.exec(first);
+  if (!m) return fs.readFileSync(first);
+  const parts = [];
+  for (let i = 1; ; i++) {
+    const name = `${m[1]}.${String(i).padStart(3, '0')}`;
+    if (!fs.existsSync(name)) break;
+    parts.push(fs.readFileSync(name));
+  }
+  if (!parts.length) throw new Error(`No ${m[1]}.001 next to ${first}`);
+  console.log(`${parts.length} part(s) joined.`);
+  return Buffer.concat(parts);
+}
+
+let buf = readParts(file);
 if (buf.subarray(0, 7).toString() === 'VOLIBK1') {
   if (!process.env.BACKUP_KEY) {
     console.error('This copy is encrypted: set BACKUP_KEY to the key the server used.');

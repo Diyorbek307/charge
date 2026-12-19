@@ -299,6 +299,19 @@ describe('admin users', () => {
     assert.equal(data.users.length, data.total);
     assert.ok(data.users.some(u => u.id === 'acc-driver' && u.sessions > 0));
     assert.equal((await call('/admin/users', { token: await login('operator') })).status, 403);
+
+    // One page, searched on the server: what the admin's screen asks for.
+    const page = (await call('/admin/users?per=20&page=2', { token: admin })).data;
+    assert.equal(page.users.length, 20);
+    assert.equal(page.page, 2);
+    assert.equal(page.count, data.total);
+    assert.deepEqual(page.users.map(u => u.id), data.users.slice(20, 40).map(u => u.id));
+    const me = data.users.find(u => u.id === 'acc-driver');
+    const found = (await call(`/admin/users?per=20&q=${encodeURIComponent(me.phone.slice(-7))}`, { token: admin })).data;
+    assert.ok(found.users.some(u => u.id === 'acc-driver'));
+    assert.ok(found.count < data.total);
+    const charged = (await call('/admin/users?per=500&filter=active', { token: admin })).data;
+    assert.ok(charged.users.every(u => u.sessions > 0 && u.status === 'active'));
   });
 
   test('blocking a driver signs them out and stops sign-in; unblocking restores it', async () => {

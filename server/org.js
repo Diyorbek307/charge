@@ -15,7 +15,7 @@ export function companies() {
   const list = (db.data.companies ??= []);
   // The demo company existed before the list did.
   if (!list.some(c => c.id === DEMO_ORG)) {
-    const demo = db.data.accounts.find(a => a.portal === 'business' && a.orgId === DEMO_ORG);
+    const demo = db.rowsOf('accounts', 'orgId', DEMO_ORG).find(a => a.portal === 'business');
     if (demo) list.push({ id: DEMO_ORG, name: demo.org ?? 'Автопарк', inn: null, createdAt: '2026-01-01T00:00:00.000Z', createdBy: 'Voli', demo: true });
   }
   return list;

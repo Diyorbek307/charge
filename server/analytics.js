@@ -610,39 +610,79 @@ function invoicesFor(operatorIds, sessions, now) {
   return out.reverse();
 }
 
-/**
- * The admin's user directory: seeded customers plus drivers who signed up
- * through SMS, with their activity over the last 60 days.
- */
-export function adminUsers() {
-  const accounts = db.data.accounts.filter(a => a.portal === 'driver');
+/** Every driver for the admin: seeded customers plus drivers who signed up through SMS. */
+function directory() {
   const customers = db.data.customers ?? [];
   const known = new Set(customers.map(c => c.id));
-  const list = [
-    ...customers,
-    ...accounts
-      .filter(a => !known.has(a.id))
-      .map(a => ({ id: a.id, name: a.name, phone: a.login, car: '', city: '', registered: a.created ?? null, status: a.blocked ? 'blocked' : 'active', selfRegistered: true })),
-  ];
+  const list = [...customers];
+  for (const a of db.rowsOf('accounts', 'portal', 'driver')) {
+    if (!known.has(a.id)) list.push({ id: a.id, name: a.name, phone: a.login, car: '', city: '', registered: a.created ?? null, status: a.blocked ? 'blocked' : 'active', selfRegistered: true });
+  }
+  return list;
+}
+
+/** Each driver's completed charges, spend and last charge, in one pass over the charges. */
+function chargeStats() {
   const stats = new Map();
-  for (const s of db.data.sessions) {
-    if (s.status !== 'completed') continue;
+  for (const s of db.rowsOf('sessions', 'status', 'completed')) {
     const row = stats.get(s.userId) ?? { sessions: 0, spent: 0, last: null };
     row.sessions += 1;
     row.spent += s.cost;
     if (!row.last || s.start > row.last) row.last = s.start;
     stats.set(s.userId, row);
   }
+  return stats;
+}
+
+/** A driver matches the admin's search: name, car, city, or three digits of the phone. */
+const matches = (u, raw) => {
+  const q = String(raw ?? '').trim().toLowerCase();
+  if (!q) return true;
+  const digits = q.replace(/\D/g, '');
+  return String(u.name ?? '').toLowerCase().includes(q) || String(u.car ?? '').toLowerCase().includes(q) || String(u.city ?? '').toLowerCase().includes(q) || (digits.length >= 3 && String(u.phone ?? '').includes(digits));
+};
+
+/**
+ * The admin's user directory with activity. With `per`, only one page of it,
+ * searched and filtered here: a million drivers must not travel to the browser.
+ * Without, all of them (reports built on it on the server).
+ */
+export function adminUsers({ q = '', filter = 'all', page = 1, per = 0 } = {}) {
+  const list = directory();
+  const stats = chargeStats();
   const weekAgo = Date.now() - 7 * DAY;
-  return {
+  const totals = {
     total: list.length,
     active: list.filter(u => u.status === 'active' && stats.has(u.id)).length,
     newWeek: list.filter(u => u.registered && Date.parse(u.registered) >= weekAgo).length,
     blocked: list.filter(u => u.status === 'blocked').length,
-    users: list
-      .map(u => ({ ...u, ...(stats.get(u.id) ?? { sessions: 0, spent: 0, last: null }) }))
-      .sort((a, b) => (b.last ?? '').localeCompare(a.last ?? '')),
   };
+  const none = { sessions: 0, spent: 0, last: null };
+  let users = list.filter(u => {
+    const charged = stats.has(u.id);
+    if (filter === 'active' && !(u.status === 'active' && charged)) return false;
+    if (filter === 'idle' && (u.status !== 'active' || charged)) return false;
+    if (filter === 'blocked' && u.status !== 'blocked') return false;
+    return matches(u, q);
+  });
+  const count = users.length;
+  users.sort((a, b) => (stats.get(b.id)?.last ?? '').localeCompare(stats.get(a.id)?.last ?? ''));
+  if (per > 0) {
+    const pages = Math.max(1, Math.ceil(count / per));
+    page = Math.min(Math.max(1, Math.trunc(page) || 1), pages);
+    users = users.slice((page - 1) * per, page * per);
+  }
+  return { ...totals, count, page, per, users: users.map(u => ({ ...u, ...(stats.get(u.id) ?? none) })) };
+}
+
+/** The first drivers that pass `test`, for the admin's search box: no charge history needed. */
+export function findUsers(test, limit) {
+  const out = [];
+  for (const u of directory()) {
+    if (out.length >= limit) break;
+    if (test(u)) out.push(u);
+  }
+  return out;
 }
 
 export function setUserStatus(id, status) {
@@ -683,8 +723,7 @@ const tkWeek = ms => {
 export function growthFor({ weeks = 8 } = {}) {
   const now = Date.now();
   const users = adminUsers().users;
-  const accounts = new Map(db.data.accounts.filter(a => a.portal === 'driver').map(a => [a.id, a]));
-  const hasCar = u => !!(u.car || accounts.get(u.id)?.car);
+  const hasCar = u => !!(u.car || db.byId('accounts', u.id)?.car);
 
   const funnel = [
     { step: 'Зарегистрировались', count: users.length },

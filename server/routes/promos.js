@@ -27,7 +27,7 @@ api.get('/admin/promos', requireAuth('admin'), (_req, res) => {
   res.json({
     promos: promosOf(null),
     voliPaidMonth: db.data.sessions.filter(s => s.promoCovered && s.start.startsWith(month)).reduce((n, s) => n + s.promoCovered, 0),
-    driversReachable: db.data.accounts.filter(a => a.portal === 'driver' && a.consent?.marketing).length,
+    driversReachable: db.rowsOf('accounts', 'portal', 'driver').filter(a => a.consent?.marketing).length,
   });
 });
 

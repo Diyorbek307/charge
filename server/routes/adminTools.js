@@ -124,8 +124,11 @@ api.post('/admin/mail/test', requireAuth('admin'), async (req, res) => {
   res.json(await sendTestLetter(mailbox('info'), req.account.name));
 });
 
-api.get('/admin/users', requireAuth('admin'), (_req, res) => {
-  res.json(adminUsers());
+// ?per=20&page=2&q=…&filter=active: one page, searched on the server. Without per: everyone (the export).
+api.get('/admin/users', requireAuth('admin'), (req, res) => {
+  const per = Math.min(Math.max(0, Math.trunc(Number(req.query.per)) || 0), 500);
+  const filter = ['all', 'active', 'idle', 'blocked'].includes(req.query.filter) ? req.query.filter : 'all';
+  res.json(adminUsers({ q: String(req.query.q ?? '').slice(0, 60), filter, page: Number(req.query.page) || 1, per }));
 });
 
 api.post('/admin/users/:id/status', requireAuth('admin'), (req, res) => {

@@ -46,7 +46,6 @@ const PROVIDERS = {
 const providerOn = name => (name === 'google' ? !!GOOGLE_WEB : !!APPLE_WEB);
 
 const clientKey = req => req.ip || req.socket?.remoteAddress || 'unknown';
-const drivers = () => db.data.accounts.filter(a => a.portal === 'driver');
 // From the indexes by login, phone and email: never every driver for one sign-in.
 const driverWith = (field, value) => (value ? (db.rowsOf('accounts', field, value).find(a => a.portal === 'driver') ?? null) : null);
 const byPhone = phone => driverWith('login', phone) ?? driverWith('phone', phone);
@@ -253,7 +252,7 @@ api.post('/auth/oauth', async (req, res) => {
   if (who.error) return res.status(401).json({ error: who.error });
   const label = provider === 'google' ? 'Google' : 'Apple';
 
-  let account = drivers().find(a => a.oauth?.[provider] === who.sub);
+  let account = db.rowsOf('accounts', `oauth.${provider}`, who.sub).find(a => a.portal === 'driver') ?? null;
   // The same verified email already has an account: that account gains the provider.
   if (!account && who.email && who.emailVerified) {
     account = byEmail(who.email);

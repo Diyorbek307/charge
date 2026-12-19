@@ -218,23 +218,25 @@ function recipients(event) {
   const scope = event.scope ?? {};
   const ids = new Set();
   if (scope.userId) ids.add(scope.userId);
+  // From the indexes by company and portal: one event must not read every driver.
+  const staffOf = (portal, orgId) => db.rowsOf('accounts', 'orgId', orgId).filter(a => a.portal === portal);
   if (event.type === 'alert.new' && scope.operatorId) {
-    for (const a of db.data.accounts) if (a.portal === 'operator' && a.orgId === scope.operatorId) ids.add(a.id);
+    for (const a of staffOf('operator', scope.operatorId)) ids.add(a.id);
   }
   // The dispatcher on duty is every admin.
   if (event.type === 'sos.new' || event.type === 'host.applied') {
-    for (const a of db.data.accounts) if (a.portal === 'admin') ids.add(a.id);
+    for (const a of db.rowsOf('accounts', 'portal', 'admin')) ids.add(a.id);
   }
   // Offers go only to drivers who agreed to hear about them.
   if (event.type === 'promo.campaign') {
-    for (const a of db.data.accounts) if (a.portal === 'driver' && a.consent?.marketing) ids.add(a.id);
+    for (const a of db.rowsOf('accounts', 'portal', 'driver')) if (a.consent?.marketing) ids.add(a.id);
   }
   if (event.type === 'community.broken' && scope.operatorId) {
-    for (const a of db.data.accounts) if (a.portal === 'operator' && a.orgId === scope.operatorId) ids.add(a.id);
+    for (const a of staffOf('operator', scope.operatorId)) ids.add(a.id);
   }
   if ((event.type === 'wallet.topup' || event.type.startsWith('fleet.')) && scope.fleet) {
     // The managers of that company only (true: from before companies had ids, the demo one).
-    for (const a of db.data.accounts) if (a.portal === 'business' && (scope.fleet === true ? a.orgId === 'biz-001' : a.orgId === scope.fleet)) ids.add(a.id);
+    for (const a of staffOf('business', scope.fleet === true ? 'biz-001' : scope.fleet)) ids.add(a.id);
   }
   return ids;
 }

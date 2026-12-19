@@ -78,7 +78,8 @@ describe('security', () => {
     const body = await res.json();
     assert.equal(body.status, 'ok');
     assert.equal(body.storage, 'file');
-    assert.deepEqual(Object.keys(body).sort(), ['status', 'storage', 'time']);
+    assert.equal(body.records, 'tables');
+    assert.deepEqual(Object.keys(body).sort(), ['records', 'status', 'storage', 'time']);
   });
 
   test('only the landing site may call the API from another origin', async () => {

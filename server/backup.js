@@ -3,7 +3,7 @@ import zlib from 'node:zlib';
 import { db } from './db.js';
 import { api, requireAuth, emit } from './api.js';
 import { alertTeam } from './alerts.js';
-import { seal, verify, backupLines, docCounts } from './backupFormat.js';
+import { seal, verify, backupLines, docCounts, splitParts } from './backupFormat.js';
 import { TABLES } from './store.js';
 
 /**
@@ -19,7 +19,8 @@ import { TABLES } from './store.js';
  *
  * Off-site: with BACKUP_KEY set and mail configured, the copy is encrypted
  * (AES-256-GCM, the key derived from BACKUP_KEY) and mailed to BACKUP_EMAIL
- * (by default info@). Without the key nothing leaves the server: the copy
+ * (by default info@), in several letters (.voli.001, .002, …) when it is
+ * bigger than a mailbox takes. Without the key nothing leaves the server: the copy
  * holds drivers' phones and names. scripts/restore-backup.mjs puts a copy
  * back.
  *
@@ -27,6 +28,8 @@ import { TABLES } from './store.js';
  */
 
 const KEEP = 14;
+// The largest attachment in one letter, before base64 (which adds a third).
+const PART_BYTES = () => Math.max(1, Number(process.env.BACKUP_MAIL_PART_MB) || 18) * 1024 * 1024;
 
 let running = null;
 
@@ -59,8 +62,17 @@ export function takeBackup(by = 'расписание') {
         if (mailConfigured()) {
           const to = process.env.BACKUP_EMAIL || mailbox('info');
           try {
-            await sendBackupLetter(to, `Резервная копия ${takenAt.slice(0, 10)}`, [['Размер', `${Math.round(gz.length / 1024)} КБ`], ['Водителей и сотрудников', String(check.counts.accounts)], ['Зарядок', String(check.counts.sessions)], ['Как открыть', 'node scripts/restore-backup.mjs <файл> (нужен BACKUP_KEY)']], name.replace('.ndjson.gz', '.voli'), seal(gz, secret));
-            meta.offsite = { to, at: new Date().toISOString() };
+            // A mailbox takes letters of 20–30 MB: a bigger copy goes in parts, one letter each.
+            const sealed = seal(gz, secret);
+            const parts = splitParts(sealed, PART_BYTES());
+            const file = name.replace('.ndjson.gz', '.voli');
+            for (let i = 0; i < parts.length; i++) {
+              const many = parts.length > 1;
+              const subject = `Резервная копия ${takenAt.slice(0, 10)}${many ? ` · часть ${i + 1} из ${parts.length}` : ''}`;
+              const howTo = many ? 'Сохраните все части в одну папку: node scripts/restore-backup.mjs <файл>.001 (нужен BACKUP_KEY)' : 'node scripts/restore-backup.mjs <файл> (нужен BACKUP_KEY)';
+              await sendBackupLetter(to, subject, [['Размер', `${Math.round(sealed.length / 1024)} КБ`], ['Водителей и сотрудников', String(check.counts.accounts)], ['Зарядок', String(check.counts.sessions)], ['Как открыть', howTo]], many ? `${file}.${String(i + 1).padStart(3, '0')}` : file, parts[i]);
+            }
+            meta.offsite = { to, at: new Date().toISOString(), parts: parts.length };
           } catch (err) {
             void alertTeam('backup-mail', 'Резервная копия не ушла на почту', [['Ошибка', String(err.message).slice(0, 200)], ['Копия', 'сохранена на сервере']]);
           }

@@ -309,6 +309,8 @@ class Database {
       if (mode === 'new' && w.json !== undefined) continue;
       if (mode === 'due' && w.json !== undefined && w.next > now) continue;
       const json = jsonOf(obj);
+      // Values inside the record that are indexed may have changed behind the traps.
+      if (json !== w.json) w.table.recheck?.(w.root);
       if (w.json !== undefined && json !== w.json) {
         w.table.markDirty(w.root);
         changed = true;

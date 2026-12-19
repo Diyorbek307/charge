@@ -11,12 +11,15 @@ interface Props {
   title: string;
   headers: string[];
   rows: CsvValue[][];
+  /** Rows fetched only when exporting (a list the page shows one page of); `count` is how many. */
+  load?: () => Promise<CsvValue[][]>;
+  count?: number;
   /** Portal whose credentials record the export in the audit history. */
   portal?: Portal;
   className?: string;
 }
 
-export default function ExportButton({ name, title, headers, rows, portal, className = '' }: Props) {
+export default function ExportButton({ name, title, headers, rows, load, count, portal, className = '' }: Props) {
   const { t } = useI18n();
   const { actions } = useSync();
   const [open, setOpen] = useState(false);
@@ -49,24 +52,33 @@ export default function ExportButton({ name, title, headers, rows, portal, class
   };
 
   /** Best-effort audit trail; a failed record must not break the download. */
-  const record = (format: 'csv' | 'pdf') => {
+  const record = (format: 'csv' | 'pdf', n: number) => {
     if (!portal) return;
-    actions.recordReport(portal, { name, title, format, rows: rows.length }).catch(() => {});
+    actions.recordReport(portal, { name, title, format, rows: n }).catch(() => {});
   };
+  const total = count ?? rows.length;
 
-  const doCsv = () => {
-    exportCsv(name, headers, rows);
-    record('csv');
-    setOpen(false);
-    flash();
+  const doCsv = async () => {
+    try {
+      const all = load ? await load() : rows;
+      exportCsv(name, headers, all);
+      record('csv', all.length);
+      flash();
+    } catch {
+      setFailed(true);
+      setTimeout(() => setFailed(false), 3000);
+    } finally {
+      setOpen(false);
+    }
   };
 
   const doPdf = async () => {
     setBusy('pdf');
     setFailed(false);
     try {
-      await exportPdf(name, title, headers, rows);
-      record('pdf');
+      const all = load ? await load() : rows;
+      await exportPdf(name, title, headers, all);
+      record('pdf', all.length);
       flash();
     } catch {
       setFailed(true);
@@ -81,7 +93,7 @@ export default function ExportButton({ name, title, headers, rows, portal, class
     <div ref={wrap} className={`relative ${className}`}>
       <button
         onClick={() => setOpen(o => !o)}
-        disabled={rows.length === 0}
+        disabled={total === 0}
         className="flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
       >
         {done ? <Check size={13} className="text-green-600" /> : <Download size={13} />}
@@ -97,7 +109,7 @@ export default function ExportButton({ name, title, headers, rows, portal, class
             <Sheet size={14} className="text-green-600 shrink-0" />
             <span>
               {t('export.csv')}
-              <span className="block text-[10px] text-slate-400">{rows.length} {t('export.rows')}</span>
+              <span className="block text-[10px] text-slate-400">{total} {t('export.rows')}</span>
             </span>
           </button>
           {(

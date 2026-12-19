@@ -1,6 +1,6 @@
 import { db } from './db.js';
 import { api, requireAuth } from './api.js';
-import { adminUsers } from './analytics.js';
+import { findUsers } from './analytics.js';
 import { demandFor } from './demand.js';
 
 /**
@@ -50,8 +50,7 @@ export function searchAll(raw, limit = 6) {
   const has = (...fields) => fields.some(f => norm(f).includes(q));
   const d = db.data;
   const hits = [];
-  const users = adminUsers().users;
-  for (const u of users.filter(u => has(u.name, u.phone)).slice(0, limit)) hits.push({ kind: 'user', id: u.id, title: u.name, sub: [u.phone, u.city].filter(Boolean).join(' · '), page: 'users', query: u.phone || u.name });
+  for (const u of findUsers(u => has(u.name, u.phone), limit)) hits.push({ kind: 'user', id: u.id, title: u.name, sub: [u.phone, u.city].filter(Boolean).join(' · '), page: 'users', query: u.phone || u.name });
   for (const s of d.stations.filter(s => has(s.name, s.city, s.address, s.id)).slice(0, limit)) hits.push({ kind: 'station', id: s.id, title: s.name, sub: `${s.city} · ${s.operator}`, page: 'map', query: s.name });
   for (const o of d.operators.filter(o => has(o.name, o.contact)).slice(0, limit)) hits.push({ kind: 'operator', id: o.id, title: o.name, sub: o.contact ?? '', page: 'operators', query: o.name });
   for (const s of d.sessions.filter(s => has(s.id)).slice(0, limit)) hits.push({ kind: 'session', id: s.id, title: s.id, sub: `${s.user} · ${s.stationName}`, page: 'sessions', query: s.id });

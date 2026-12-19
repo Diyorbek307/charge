@@ -42,7 +42,7 @@ export function verifyInitData(initData, token = TOKEN(), now = Date.now()) {
   return { user: { id: String(user.id), username: user.username ?? null, firstName: user.first_name ?? '', lang: user.language_code ?? null } };
 }
 
-export const accountByTelegram = id => db.data.accounts.find(a => a.telegram?.id === String(id)) ?? null;
+export const accountByTelegram = id => db.rowsOf('accounts', 'telegram.id', String(id))[0] ?? null;
 
 /** Sends a message from the bot; failures are logged, never thrown. */
 export async function sendTelegram(chatId, text) {
@@ -65,7 +65,7 @@ export async function sendTelegram(chatId, text) {
 /** The same notification a push would carry, to every linked account among `ids`. */
 export async function notifyTelegram(ids, title, body) {
   if (!TOKEN()) return 0;
-  const targets = db.data.accounts.filter(a => ids.has(a.id) && a.telegram?.id && a.telegram.notify !== false);
+  const targets = [...ids].map(id => db.byId('accounts', id)).filter(a => a?.telegram?.id && a.telegram.notify !== false);
   const sent = await Promise.all(targets.map(a => sendTelegram(a.telegram.id, `${title}\n${body}`)));
   return sent.filter(Boolean).length;
 }

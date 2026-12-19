@@ -10,7 +10,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import zlib from 'node:zlib';
-import { seal, unseal, verify, inspect, backupLines } from '../server/backupFormat.js';
+import { seal, unseal, verify, inspect, backupLines, splitParts } from '../server/backupFormat.js';
 import { FileStore, readWholeState } from '../server/store.js';
 
 describe('backup format', () => {
@@ -98,6 +98,14 @@ describe('backups on the server', () => {
     const out = execFileSync(process.execPath, ['scripts/restore-backup.mjs', path], { encoding: 'utf8' });
     assert.match(out, new RegExp(`accounts\\s+${backup.counts.accounts}`));
     assert.match(out, /Nothing written/);
+
+    // Mailed in parts when big: sealed, cut into letters, joined again by the script.
+    const parts = splitParts(seal(file, 'part-key'), 1000);
+    assert.ok(parts.length > 1);
+    parts.forEach((p, i) => writeFileSync(join(dataDir, `copy.voli.${String(i + 1).padStart(3, '0')}`), p));
+    const joined = execFileSync(process.execPath, ['scripts/restore-backup.mjs', join(dataDir, 'copy.voli.001')], { encoding: 'utf8', env: { ...process.env, BACKUP_KEY: 'part-key' } });
+    assert.match(joined, new RegExp(`${parts.length} part\\(s\\) joined`));
+    assert.match(joined, new RegExp(`accounts\\s+${backup.counts.accounts}`));
 
     // Written into an empty place, the copy is the same state record for record.
     const target = mkdtempSync(join(tmpdir(), 'oc-restore-'));

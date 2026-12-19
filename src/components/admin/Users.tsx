@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Users, UserCheck, UserPlus, UserX, X } from 'lucide-react';
 import { ProfilePanel } from './Support';
 import { useSync } from '../../lib/sync';
@@ -24,31 +24,32 @@ export default function AdminUsers() {
   // The driver whose card is open: bonus, balance, password, name.
   const [open, setOpen] = useState<string | null>(null);
 
+  // One page at a time, searched on the server: the whole list may be a million drivers.
+  const [search, setSearch] = useState(query);
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(query), 300);
+    return () => clearTimeout(t);
+  }, [query]);
   const load = useCallback(() => {
-    actions.adminUsers('admin').then(setDir).catch(e => setError(e.message));
-  }, [actions]);
+    actions.adminUsers('admin', { q: search.trim(), filter, page, per: PER_PAGE }).then(setDir).catch(e => setError(e.message));
+  }, [actions, search, filter, page]);
   useEffect(load, [load]);
   const lastUserEvent = events.find(e => e.type === 'user.status' || e.type === 'auth.register' || e.type === 'system.reset')?.id;
   useEffect(() => {
     if (lastUserEvent) load();
   }, [lastUserEvent, load]);
 
-  const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const digits = q.replace(/\D/g, '');
-    return (dir?.users ?? []).filter(u => {
-      if (filter === 'active' && !(u.status === 'active' && u.sessions > 0)) return false;
-      if (filter === 'idle' && (u.status !== 'active' || u.sessions > 0)) return false;
-      if (filter === 'blocked' && u.status !== 'blocked') return false;
-      if (!q) return true;
-      return u.name.toLowerCase().includes(q) || u.car.toLowerCase().includes(q) || u.city.toLowerCase().includes(q) || (digits.length >= 3 && u.phone.includes(digits));
-    });
-  }, [dir, query, filter]);
-  const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
-  const current = Math.min(page, pages);
-  const rows = shown.slice((current - 1) * PER_PAGE, current * PER_PAGE);
+  const pages = Math.max(1, Math.ceil((dir?.count ?? 0) / PER_PAGE));
+  const current = dir?.page ?? 1;
+  const rows = dir?.users ?? [];
+  // Everyone that matches, fetched only for the export.
+  const exportRows = useCallback(
+    async () =>
+      (await actions.adminUsers('admin', { q: search.trim(), filter })).users.map(u => [u.id, u.name, u.phone, u.car, u.city, u.sessions, u.spent, u.last ?? '', u.registered ?? '', u.status === 'active' ? 'Активен' : 'Заблокирован']),
+    [actions, search, filter],
+  );
 
-  useEffect(() => setPage(1), [query, filter]);
+  useEffect(() => setPage(1), [search, filter]);
 
   const setStatus = async (id: string, status: 'active' | 'blocked') => {
     setBusy(id);
@@ -75,7 +76,9 @@ export default function AdminUsers() {
           title="Пользователи"
           portal="admin"
           headers={['ID', 'Имя', 'Телефон', 'Автомобиль', 'Город', 'Сессии', 'Потрачено, сум', 'Последняя зарядка', 'Регистрация', 'Статус']}
-          rows={shown.map(u => [u.id, u.name, u.phone, u.car, u.city, u.sessions, u.spent, u.last ?? '', u.registered ?? '', u.status === 'active' ? 'Активен' : 'Заблокирован'])}
+          rows={[]}
+          load={exportRows}
+          count={dir.count}
         />
       }
     >
@@ -155,7 +158,7 @@ export default function AdminUsers() {
             </table>
           </div>
         )}
-        <Pagination page={current} pages={pages} onPage={setPage} total={shown.length} label="водителей" />
+        <Pagination page={current} pages={pages} onPage={setPage} total={dir.count} label="водителей" />
       </Card>
       {open && (
         <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onClick={e => { if (e.target === e.currentTarget) setOpen(null); }}>

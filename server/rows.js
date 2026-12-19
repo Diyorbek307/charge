@@ -28,6 +28,15 @@ const TABLE = Symbol('voli.table');
 export const WATCH_MS = 5 * 60_000;
 
 const isObj = v => v !== null && typeof v === 'object';
+/** The plain value at a path inside a record ('telegram.id'); objects are not indexed. */
+const pathValue = (t, parts) => {
+  let v = t;
+  for (const k of parts) {
+    if (!isObj(v)) return undefined;
+    v = v[k];
+  }
+  return isObj(v) ? undefined : v;
+};
 /** The record behind a tracked one; anything else as it is. */
 export const unwrap = v => (isObj(v) && v[RAW]) || v;
 
@@ -220,6 +229,8 @@ export class ListTable {
     this.ids = null; // id -> the first record with it
     this.dupes = false;
     this.indexes = new Map(); // field -> Map(value -> the record, or an array of them in order)
+    // Indexes on a value inside a record ('oauth.google', 'telegram.id'): field -> { parts, ix, keys }.
+    this.paths = new Map();
     // Records added as plain objects the code may still hold: what they are indexed under.
     this.followed = new Map(); // raw record -> { t, p, vals, at }
     this.followOrder = [];
@@ -318,6 +329,7 @@ export class ListTable {
     this.deleted.clear();
     this.ids = null;
     this.indexes.clear();
+    this.paths.clear();
     this.tracker.changed();
   }
 
@@ -358,6 +370,8 @@ export class ListTable {
       const f = this.followed.get(t);
       if (f?.vals && Object.hasOwn(f.vals, p)) f.vals[p] = t[p];
     }
+    // A change anywhere in the record may change a value inside it that is indexed.
+    if (this.paths.size) this.#pathCheck(t, proxy?.[RAW] === t ? proxy : undefined);
     this.tracker.changed();
   }
 
@@ -415,7 +429,9 @@ export class ListTable {
     for (let i = order.length - 1; i >= 0; i--) {
       const f = order[i];
       if (now - f.at > maxAge) break;
-      if (!f.vals || f.t[this.rid] === undefined || this.followed.get(f.t) !== f) continue;
+      if (f.t[this.rid] === undefined || this.followed.get(f.t) !== f) continue;
+      if (this.paths.size) this.#pathCheck(f.t, f.p);
+      if (!f.vals) continue;
       let moved = false;
       for (const k in f.vals) {
         if (f.t[k] === f.vals[k]) continue;
@@ -461,6 +477,7 @@ export class ListTable {
 
   rowsBy(field, value) {
     this.settle(5000);
+    if (field.includes('.')) return this.#pathRows(field, value);
     let ix = this.indexes.get(field);
     if (!ix) {
       ix = new Map();
@@ -519,6 +536,12 @@ export class ListTable {
       }
     }
     for (const [field, ix] of this.indexes) this.#bucketAdd(ix, t[field], p, where);
+    for (const path of this.paths.values()) {
+      const v = pathValue(t, path.parts);
+      if (v === undefined) continue;
+      this.#bucketAdd(path.ix, v, p, where);
+      path.keys.set(t, v);
+    }
   }
 
   #indexRemove(p, t) {
@@ -533,6 +556,52 @@ export class ListTable {
       }
     }
     for (const [field, ix] of this.indexes) this.#bucketRemove(ix, t[field], p);
+    for (const path of this.paths.values()) {
+      const old = path.keys.get(t);
+      if (old === undefined) continue;
+      this.#bucketRemove(path.ix, old, p);
+      path.keys.delete(t);
+    }
+  }
+
+  /** The records with `value` at a path inside them, from an index built on first use. */
+  #pathRows(field, value) {
+    let path = this.paths.get(field);
+    if (!path) {
+      path = { parts: field.split('.'), ix: new Map(), keys: new Map() };
+      for (const p of this.list) {
+        if (!isObj(p)) continue;
+        const v = pathValue(p[RAW], path.parts);
+        if (v === undefined) continue;
+        this.#bucketAdd(path.ix, v, p, 'end');
+        path.keys.set(p[RAW], v);
+      }
+      this.paths.set(field, path);
+    }
+    const b = path.ix.get(value);
+    return b === undefined ? [] : Array.isArray(b) ? b.slice() : [b];
+  }
+
+  /** A record changed: where a value inside it moved, its place in the path indexes follows. */
+  #pathCheck(t, p) {
+    for (const path of this.paths.values()) {
+      const v = pathValue(t, path.parts);
+      const old = path.keys.get(t);
+      if (v === old) continue;
+      p ??= this.list[this.positionOf(t)];
+      if (!p) return;
+      if (old !== undefined) this.#bucketRemove(path.ix, old, p);
+      if (v === undefined) path.keys.delete(t);
+      else {
+        this.#bucketAdd(path.ix, v, p, 'sorted');
+        path.keys.set(t, v);
+      }
+    }
+  }
+
+  /** The watch saw a held object change: values inside the record are looked at again. */
+  recheck(t) {
+    if (this.paths.size && t[this.rid] !== undefined) this.#pathCheck(t);
   }
 
   #reindex(t, field, old, proxy) {

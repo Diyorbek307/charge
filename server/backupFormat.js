@@ -50,6 +50,13 @@ export function seal(buf, secret) {
   return Buffer.concat([Buffer.from('VOLIBK1'), salt, iv, c.getAuthTag(), body]);
 }
 
+/** A sealed copy in pieces of at most `size` bytes, a letter each; read back joined in order. */
+export function splitParts(buf, size) {
+  const parts = [];
+  for (let at = 0; at < buf.length; at += size) parts.push(buf.subarray(at, at + size));
+  return parts.length ? parts : [buf];
+}
+
 export function unseal(buf, secret) {
   if (buf.subarray(0, 7).toString() !== 'VOLIBK1') throw new Error('Это не зашифрованная копия Voli');
   const salt = buf.subarray(7, 23);

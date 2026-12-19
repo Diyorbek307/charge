@@ -49,7 +49,7 @@ const initials = name => name.split(' ').filter(Boolean).slice(0, 2).map(w => w[
 
 /** What the admin sees about each company. */
 function view(c) {
-  const managers = db.data.accounts.filter(a => a.portal === 'business' && a.orgId === c.id);
+  const managers = db.rowsOf('accounts', 'orgId', c.id).filter(a => a.portal === 'business');
   const month = new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 7);
   const charges = db.data.sessions.filter(s => s.corporate && orgOf(s) === c.id && s.status === 'completed' && new Date(Date.parse(s.start) + 5 * 3600_000).toISOString().startsWith(month));
   return {
@@ -96,7 +96,7 @@ api.post('/admin/companies', requireAuth('admin'), async (req, res) => {
 api.post('/admin/companies/:id/invite', requireAuth('admin'), async (req, res) => {
   const company = companyById(req.params.id);
   if (!company) return res.status(404).json({ error: 'Компания не найдена' });
-  const account = db.data.accounts.find(a => a.portal === 'business' && a.orgId === company.id && (!req.body?.accountId || a.id === req.body.accountId));
+  const account = db.rowsOf('accounts', 'orgId', company.id).find(a => a.portal === 'business' && (!req.body?.accountId || a.id === req.body.accountId));
   if (!account) return res.status(404).json({ error: 'У компании нет менеджера' });
   const link = newInvite(account);
   // A new link also ends every session of that account: the old password no longer matters.
@@ -129,13 +129,13 @@ api.post('/admin/companies/:id/credit', requireAuth('admin'), (req, res) => {
 
 /** The manager opens the link from the letter and sets a password. */
 api.get('/auth/invite/:token', (req, res) => {
-  const account = db.data.accounts.find(a => a.invite?.hash === hashToken(req.params.token));
+  const account = db.rowsOf('accounts', 'invite.hash', hashToken(req.params.token))[0];
   if (!account || Date.parse(account.invite.expiresAt) < Date.now()) return res.status(404).json({ error: 'Ссылка устарела или уже использована — попросите Voli прислать новую' });
   res.json({ login: account.login, name: account.name, org: account.org });
 });
 
 api.post('/auth/invite/:token', async (req, res) => {
-  const account = db.data.accounts.find(a => a.invite?.hash === hashToken(req.params.token));
+  const account = db.rowsOf('accounts', 'invite.hash', hashToken(req.params.token))[0];
   if (!account || Date.parse(account.invite.expiresAt) < Date.now()) return res.status(404).json({ error: 'Ссылка устарела или уже использована — попросите Voli прислать новую' });
   const password = String(req.body?.password ?? '');
   if (password.length < 10 || password.length > 200) return res.status(400).json({ error: 'Пароль — от 10 символов' });
