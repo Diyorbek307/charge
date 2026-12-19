@@ -1,0 +1,4 @@
+/* Name and permission texts in English. */
+"CFBundleDisplayName" = "Voli";
+"NSLocationWhenInUseUsageDescription" = "Voli shows charging stations near you and how far they are.";
+"NSCameraUsageDescription" = "The camera reads the QR code on a charger, takes a photo of a problem for support, and confirms your face for pay-later charging.";

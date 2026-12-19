@@ -55,6 +55,7 @@ import "./server/partnerMap.js";
 import "./server/supportProfile.js";
 import "./server/supportActions.js";
 import { startPayoutWatch } from "./server/payouts.js";
+import { startReminders } from "./server/reminders.js";
 import { watchProcess, alertTeam } from "./server/alerts.js";
 import { mixedMode, realPaymentKeys } from "./server/money.js";
 
@@ -263,6 +264,7 @@ attachPush();
 // Charge goals, progress notices and scheduled starts.
 startSessionWatch();
 startPayoutWatch();
+startReminders();
 // Real payment keys on a server still in demo mode: the demo accounts with public passwords still work.
 if (mixedMode()) setTimeout(() => void alertTeam("mixed-mode", "Демо-режим включён, а ключи оплаты настоящие", [["Ключи", realPaymentKeys().join(", ")], ["Что сделать", "DEMO_MODE=false в Render"]]), 15_000).unref();
 startWebhookWorker();

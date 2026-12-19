@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowDownToLine, Zap, Percent, Wallet } from 'lucide-react';
+import { ArrowDownToLine, Zap, Percent, Wallet, FileText } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import type { DirectReport, Portal } from '../../lib/api';
 import { useSync } from '../../lib/sync';
-import { money, num, dateTime, dayShort } from '../../lib/analytics';
+import { money, num, dateTime, dayShort, monthLong } from '../../lib/analytics';
+import { downloadCommissionBill } from '../../lib/commissionBill';
 import { Page, Card, Kpi, Loading, ErrorNote, Pill, Empty, Segmented, CHART } from './ui';
 
 const KIND: Record<DirectReport['lines'][number]['kind'], { label: string; tone: 'green' | 'amber' | 'slate' | 'red' }> = {
@@ -30,6 +31,8 @@ export function DirectSettlement({ portal }: { portal: Extract<Portal, 'admin' |
   useEffect(load, [load, latest]);
 
   const title = portal === 'admin' ? 'Расчёты с сетями' : 'Прямые оплаты';
+  // Voli's commission by month, newest first; a closed month has a bill and an act to download.
+  const bills = (data?.rows ?? []).flatMap(r => (r.bills ?? []).map(bill => ({ bill, name: r.name }))).sort((a, b) => b.bill.month.localeCompare(a.bill.month));
   if (!data) return <Page title={title}>{error ? <ErrorNote text={error} /> : <Loading />}</Page>;
   const chart = data.rows.length
     ? data.rows[0].byDay.map((d, i) => ({ date: dayShort(d.date), received: data.rows.reduce((s, r) => s + (r.byDay[i]?.received ?? 0), 0), charged: data.rows.reduce((s, r) => s + (r.byDay[i]?.charged ?? 0), 0) }))
@@ -107,6 +110,52 @@ export function DirectSettlement({ portal }: { portal: Extract<Portal, 'admin' |
                 </tbody>
               </table>
             </div>
+          </Card>
+
+          <Card pad={false} title={<span className="px-5 pt-5 block">Счета на комиссию</span>}>
+            {bills.length === 0 ? (
+              <div className="p-5"><Empty text="Зарядок с комиссией за последние месяцы не было" /></div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm min-w-[640px]">
+                  <thead>
+                    <tr className="text-left text-xs text-slate-500 border-b border-slate-100">
+                      <th className="px-5 py-3 font-semibold">Счёт</th>
+                      <th className="px-5 py-3 font-semibold">Период</th>
+                      <th className="px-5 py-3 font-semibold text-right">Зарядки</th>
+                      <th className="px-5 py-3 font-semibold text-right">Комиссия</th>
+                      <th className="px-5 py-3 font-semibold"><span className="sr-only">PDF</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bills.map(({ bill, name }) => (
+                      <tr key={bill.id} className="border-b border-slate-50 last:border-0">
+                        <td className="px-5 py-3">
+                          <p className="font-mono text-xs text-sky-600">{bill.id}</p>
+                          {portal === 'admin' && <p className="text-xs text-slate-500">{name}</p>}
+                        </td>
+                        <td className="px-5 py-3 text-slate-700">{monthLong(bill.month)}</td>
+                        <td className="px-5 py-3 text-right tabular-nums">
+                          <p className="text-slate-800">{money(bill.charged)}</p>
+                          <p className="text-xs text-slate-500">{`${num(bill.charges)} зарядок`}</p>
+                        </td>
+                        <td className="px-5 py-3 text-right tabular-nums font-semibold text-slate-900">{money(bill.commission)}</td>
+                        <td className="px-5 py-3 text-right whitespace-nowrap">
+                          {bill.status === 'accruing' ? (
+                            <Pill tone="slate">Начисляется</Pill>
+                          ) : (
+                            <button onClick={() => void downloadCommissionBill({ ...bill, operator: name })} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                              <FileText size={12} />
+                              Счёт и акт PDF
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </Card>
 
           <Card pad={false} title={<span className="px-5 pt-5 block">Движение денег</span>}>

@@ -198,9 +198,11 @@ export interface PayoutSettings {
   callbacks: { payme: string; clickPrepare: string; clickComplete: string };
 }
 export interface DirectLedgerLine { id: string; at: string; kind: 'topup' | 'topup-reversed' | 'charge' | 'refund'; operatorId: string; network: string; userId: string; user: string; amount: number; commission?: number; provider?: string; ref: string }
+/** A month of Voli's commission from a network paid directly; a closed month has a bill and an act. */
+export interface DirectBill { id: string; month: string; charges: number; charged: number; commission: number; rate: number; status: 'accruing' | 'billed' }
 export interface DirectReport {
   days: number;
-  rows: { operatorId: string; name: string; mode: 'platform' | 'direct'; sandbox: boolean; received: number; payments: number; charged: number; charges: number; commission: number; totalReceived: number; totalCommission: number; held: number; byDay: { date: string; received: number; charged: number }[] }[];
+  rows: { operatorId: string; name: string; mode: 'platform' | 'direct'; sandbox: boolean; received: number; payments: number; charged: number; charges: number; commission: number; totalReceived: number; totalCommission: number; held: number; bills: DirectBill[]; byDay: { date: string; received: number; charged: number }[] }[];
   totals: { received: number; charged: number; commission: number; held: number };
   lines: DirectLedgerLine[];
   payout?: PayoutSettings | null;

@@ -17,7 +17,7 @@ function driverProfile(a) {
   const done = sessions.filter(s => s.status === 'completed');
   const month = recent(done, 30);
   const failed = recent(sessions.filter(s => s.status === 'failed'), 30);
-  const debts = (db.data.creditDebts ?? []).filter(d => d.userId === a.id && !d.paidAt);
+  const debts = db.rowsOf('creditDebts', 'userId', a.id).filter(d => !d.paidAt);
   const employee = db.data.employees.find(e => e.driverId === a.id);
   return {
     kind: 'driver',

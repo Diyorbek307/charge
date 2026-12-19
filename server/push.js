@@ -185,6 +185,8 @@ const KINDS = {
   'queue.ready': { title: 'Ваша очередь подошла', url: '/?portal=driver' },
   'autocharge.linked': { title: 'Autocharge включён', url: '/?portal=driver' },
   'autocharge.start': { title: 'Зарядка началась сама', url: '/?portal=driver&go=charging' },
+  'credit.due': { title: 'Завтра срок оплаты долга', url: '/?portal=driver' },
+  'network.low': { title: 'Мало денег на балансе сети', url: '/?portal=driver' },
   'booking.expire': { title: 'Бронь истекла', url: '/?portal=driver' },
   // Only when someone else ended it — a driver who pressed stop already knows.
   // A charge stopped at its goal is announced by session.goal, with the reminder to free the spot.

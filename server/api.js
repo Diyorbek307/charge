@@ -144,6 +144,8 @@ function scopeOf({ type, entity, payload = {} }) {
     case 'plus.start':
     case 'autocharge.linked':
     case 'autocharge.start':
+    case 'credit.due':
+    case 'network.low':
       return { userId: payload.userId };
     case 'evse.status':
       return { operatorId: stationOperator(payload.stationId), public: true };

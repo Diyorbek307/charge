@@ -28,7 +28,9 @@ const debts = () => (db.data.creditDebts ??= []);
 /** One-time proofs that the account's owner just showed their face. In memory: they live five minutes. */
 const faceTokens = new Map();
 
-const profileOf = userId => profiles().find(p => p.userId === userId) ?? null;
+// From the indexes by driver and by charge: never every driver's face or every debt.
+const profileOf = userId => db.rowsOf('creditProfiles', 'userId', userId)[0] ?? null;
+const debtsOf = userId => db.rowsOf('creditDebts', 'userId', userId);
 
 /** A camera frame as a JPEG or PNG data URL of sensible size, or null. */
 function frame(image) {
@@ -54,7 +56,8 @@ function checkFace(profile, shot) {
 
 export function creditFor(userId) {
   const p = profileOf(userId);
-  const open = debts().filter(d => d.userId === userId && !d.paidAt);
+  const mine = debtsOf(userId);
+  const open = mine.filter(d => !d.paidAt);
   const debt = open.reduce((s, d) => s + d.amount - (d.repaid ?? 0), 0);
   const overdue = open.filter(d => Date.parse(d.dueAt) < Date.now());
   return {
@@ -70,8 +73,7 @@ export function creditFor(userId) {
     available: p && p.status === 'active' && !overdue.length ? Math.max(0, (p.limit ?? CREDIT_LIMIT) - debt) : 0,
     overdue: overdue.length > 0,
     nextDue: open.map(d => d.dueAt).sort()[0] ?? null,
-    debts: debts()
-      .filter(d => d.userId === userId)
+    debts: mine
       .slice(-20)
       .reverse()
       .map(({ userId: _u, ...d }) => ({ ...d, left: d.amount - (d.repaid ?? 0) })),
@@ -135,6 +137,11 @@ export function creditRefusal(userId, minimum) {
   return null;
 }
 
+/** Open debts due within the next `ms`, not yet reminded: for the reminder the day before (server/reminders.js). */
+export function debtsDueSoon(ms = DAY, now = Date.now()) {
+  return debts().filter(d => !d.paidAt && !d.dueReminded && Date.parse(d.dueAt) > now && Date.parse(d.dueAt) - now <= ms);
+}
+
 /** The finished charge becomes a debt due in CREDIT_DAYS. */
 export function recordDebt(session) {
   if (!session.cost) return null;
@@ -156,7 +163,7 @@ export function recordDebt(session) {
 /** Pays debts from the wallet, oldest first. Without an amount, as much as the wallet covers. */
 export function repayCredit(userId, amount) {
   const wallet = db.data.wallets[userId];
-  const open = debts().filter(d => d.userId === userId && !d.paidAt).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const open = debtsOf(userId).filter(d => !d.paidAt).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const owed = open.reduce((s, d) => s + d.amount - d.repaid, 0);
   if (!owed) return { status: 409, error: 'Долга нет' };
   const want = amount === undefined || amount === null ? owed : Math.round(Number(amount));
@@ -181,7 +188,7 @@ export function repayCredit(userId, amount) {
  * already repaid goes back to the wallet. Returns the amount sent to the wallet.
  */
 export function refundDebt(sessionId) {
-  const d = debts().find(x => x.sessionId === sessionId);
+  const d = db.rowsOf('creditDebts', 'sessionId', sessionId)[0];
   if (!d) return null;
   const back = d.repaid;
   d.amount = d.repaid;
@@ -208,7 +215,7 @@ export function creditOverview() {
     return {
       userId: p.userId, user: p.user, phone: p.phone, status: p.status, limit: p.limit,
       acceptedAt: p.acceptedAt, faceSavedAt: p.face.at, provider: p.face.provider, lastVerifiedAt: p.lastVerifiedAt ?? null,
-      debt: c.debt, overdue: c.overdue, nextDue: c.nextDue, charges: debts().filter(d => d.userId === p.userId).length,
+      debt: c.debt, overdue: c.overdue, nextDue: c.nextDue, charges: debtsOf(p.userId).length,
     };
   });
   return {

@@ -1,0 +1,4 @@
+/* Nomi va ruxsat matnlari o‘zbek tilida. */
+"CFBundleDisplayName" = "Voli";
+"NSLocationWhenInUseUsageDescription" = "Voli yaqin atrofdagi zaryadlash stansiyalarini va ulargacha masofani ko‘rsatadi.";
+"NSCameraUsageDescription" = "Kamera stansiyadagi QR-kodni o‘qish, qo‘llab-quvvatlash uchun muammoni suratga olish va qarzga zaryadlashda yuzni tasdiqlash uchun kerak.";

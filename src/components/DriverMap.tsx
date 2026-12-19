@@ -121,9 +121,31 @@ const opId = (s: Station) => (s as Station & { operatorId?: string }).operatorId
  * bubble; tapping a bubble zooms in until they separate. Small enough that a
  * clustering library is not worth the dependency.
  */
-/** The room a name chip takes above its pin, px: two chips closer than this would overlap. */
-const CHIP_W = 150;
-const CHIP_H = 34;
+/** A box on screen, px: left, top, right, bottom. */
+type Box = [number, number, number, number];
+const hits = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+const GAP = 4;
+
+let ruler: CanvasRenderingContext2D | null | undefined;
+/** The width a network's name takes in its chip (11px Inter, cut at 96 px). */
+function nameWidth(name: string) {
+  if (ruler === undefined) ruler = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+  if (ruler) ruler.font = '600 11px Inter, sans-serif';
+  return Math.min(96, ruler ? ruler.measureText(name).width : name.length * 6.3);
+}
+
+/**
+ * Where a station's name chip would sit, centred above its drop (pin point at x, y):
+ * the logo square, the name and, for a promo, the discount pill.
+ */
+function chipBox(s: Station, promo: Promo | null, x: number, y: number): Box {
+  const w = 3 + 17 + 5 + nameWidth(s.operator) + 7 + (promo ? 5 + 40 + (isNight(promo) ? 13 : 0) - 4 : 0);
+  // drop 50 + 2 padding + 4 margin below the 23 px chip
+  const bottom = y - 56;
+  return [x - w / 2 - GAP, bottom - 23 - GAP, x + w / 2 + GAP, bottom + GAP];
+}
+/** The drop with its free/total badge on the right. */
+const pinBox = (x: number, y: number): Box => [x - 20, y - 56, x + 34, y];
 
 function ClusteredMarkers({ stations, promos, onSelect, selectedId }: { stations: Station[]; promos: Promo[]; onSelect: (s: Station) => void; selectedId: string | null }) {
   const map = useMap();
@@ -164,18 +186,26 @@ function ClusteredMarkers({ stations, promos, onSelect, selectedId }: { stations
   if (labelled) {
     const singles = groups.flatMap(g => (g.stations.length === 1 || fanning ? g.stations.map((s, i) => ({ s, g, i })) : []));
     const rank = (s: Station) => (s.id === selectedId ? 0 : promoNow({ id: s.id, operatorId: opId(s) }, promos) ? 1 : freeOf(s) > 0 ? 2 : 3);
-    const placed: { x: number; y: number }[] = [];
-    // Group bubbles stay where they are; a chip must not cover one (the chip sits ~62 px above its pin's point).
-    const bubblesAt = fanning ? [] : groups.filter(g => g.stations.length > 1).map(g => map.project([g.lat, g.lng], zoom));
-    for (const { s, g, i } of singles.sort((a, b) => rank(a.s) - rank(b.s) || b.s.connectors.length - a.s.connectors.length)) {
+    // Where each pin stands on screen (fanned ones around their spot), measured as boxes:
+    // a chip may not cover another chip, another station's drop or a group bubble.
+    const at = singles.map(({ s, g, i }) => {
       const n = g.stations.length;
       const a = (2 * Math.PI * i) / n - Math.PI / 2;
       const p = map.project([s.geoLat, s.geoLng], zoom);
-      const x = p.x + (n > 1 ? Math.cos(a) * (22 + n * 4) : 0);
-      const y = p.y + (n > 1 ? Math.sin(a) * (22 + n * 4) : 0);
-      if (placed.some(q => Math.abs(q.x - x) < CHIP_W && Math.abs(q.y - y) < CHIP_H)) continue;
-      if (bubblesAt.some(c => Math.abs(c.x - x) < CHIP_W / 2 + 28 && Math.abs(c.y - (y - 62)) < CHIP_H / 2 + 28)) continue;
-      placed.push({ x, y });
+      return { s, x: p.x + (n > 1 ? Math.cos(a) * (22 + n * 4) : 0), y: p.y + (n > 1 ? Math.sin(a) * (22 + n * 4) : 0) };
+    });
+    const drops = at.map(({ s, x, y }) => ({ id: s.id, box: pinBox(x, y) }));
+    const bubblesAt: Box[] = fanning ? [] : groups.filter(g => g.stations.length > 1).map(g => {
+      const c = map.project([g.lat, g.lng], zoom);
+      return [c.x - 28, c.y - 28, c.x + 28, c.y + 28];
+    });
+    const placed: Box[] = [];
+    for (const { s, x, y } of at.sort((a, b) => rank(a.s) - rank(b.s) || b.s.connectors.length - a.s.connectors.length)) {
+      const box = chipBox(s, promoNow({ id: s.id, operatorId: opId(s) }, promos), x, s.id === selectedId ? y - 16 : y);
+      if (placed.some(q => hits(q, box))) continue;
+      if (drops.some(d => d.id !== s.id && hits(d.box, box))) continue;
+      if (bubblesAt.some(c => hits(c, box))) continue;
+      placed.push(box);
       chips.add(s.id);
     }
   }

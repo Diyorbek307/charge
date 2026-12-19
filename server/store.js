@@ -38,6 +38,12 @@ export const TABLES = {
   // Bonus money per driver ({ grants }), and the list of every grant and spend.
   bonuses: { kind: 'keyed' },
   bonusLedger: { kind: 'list', table: 'bonus_ledger', id: 'id', cols: { id: 'id', user_id: 'userId', ts: 'ts' }, indexes: [['user_id']] },
+  // Networks paid directly: each driver's balances there, and every top-up, charge and refund.
+  networkWallets: { kind: 'keyed', table: 'network_wallets' },
+  // Pay-later charging: each driver's consent and face (one row each), and every debt.
+  creditProfiles: { kind: 'list', table: 'credit_profiles', id: 'userId', cols: { user_id: 'userId' }, indexes: [['user_id']] },
+  creditDebts: { kind: 'list', table: 'credit_debts', id: 'id', cols: { id: 'id', user_id: 'userId', session_id: 'sessionId', due_at: 'dueAt' }, indexes: [['user_id'], ['session_id']] },
+  directLedger: { kind: 'list', table: 'direct_ledger', id: 'id', cols: { id: 'id', operator_id: 'operatorId', user_id: 'userId', at: 'at' }, indexes: [['operator_id'], ['user_id']] },
 };
 /** The document's mark that its big collections live in the tables. */
 export const STORE_FORMAT = 2;
