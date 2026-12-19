@@ -145,7 +145,8 @@ app.use(["/api", "/health"], (req, res, next) => {
 // before anything is lost.
 app.get("/health", (_req, res) => {
   const store = db.health();
-  res.status(store.saving ? 200 : 503).json({ status: store.saving ? "ok" : "degraded", storage: store.storage, time: new Date().toISOString() });
+  // `records: "tables"`: this build keeps drivers, charges and money in row tables (19.12.2026).
+  res.status(store.saving ? 200 : 503).json({ status: store.saving ? "ok" : "degraded", storage: store.storage, records: "tables", time: new Date().toISOString() });
 });
 
 // API answers are personal and live: no browser or proxy keeps a copy. The few
