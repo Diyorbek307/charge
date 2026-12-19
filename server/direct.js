@@ -150,58 +150,6 @@ export function sandboxPayout(operator) {
 }
 
 // ---------------------------------------------------------------------------
-// Bills: the commission a directly paid network owes Voli, month by month
-// ---------------------------------------------------------------------------
-
-const TZ = 5 * 3600_000;
-const monthOf = iso => new Date(Date.parse(iso) + TZ).toISOString().slice(0, 7);
-
-/**
- * The last four months of a network's commission: charges less refunds, by the
- * month they happened in Tashkent. The current month is still accruing; a
- * closed one gets a bill and an act (drawn in the browser, src/lib/commissionBill.ts).
- */
-export function billsFor(operator, lines, now = Date.now()) {
-  const d = new Date(now + TZ);
-  const months = [];
-  for (let m = 3; m >= 0; m--) {
-    const date = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - m, 1));
-    months.push(date.toISOString().slice(0, 7));
-  }
-  const current = months[months.length - 1];
-  const by = new Map(months.map(m => [m, { charges: 0, charged: 0, commission: 0 }]));
-  for (const l of lines) {
-    const row = by.get(monthOf(l.at));
-    if (!row) continue;
-    if (l.kind === 'charge') {
-      row.charges += 1;
-      row.charged += l.amount ?? 0;
-      row.commission += l.commission ?? 0;
-    } else if (l.kind === 'refund') {
-      row.charged -= l.amount ?? 0;
-      row.commission -= l.commission ?? 0;
-    }
-  }
-  const code = String(operator.name ?? operator.id).replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() || 'NW';
-  return months
-    .filter(m => by.get(m).charges > 0)
-    .map(month => {
-      const r = by.get(month);
-      return {
-        id: `CB-${code}-${month.slice(2).replace('-', '')}`,
-        month,
-        charges: r.charges,
-        charged: Math.max(0, r.charged),
-        commission: Math.max(0, r.commission),
-        // What the commission came to as a share of the charges (the rate may have changed in the month).
-        rate: r.charged > 0 ? Math.round((r.commission / r.charged) * 1000) / 10 : 0,
-        status: month === current ? 'accruing' : 'billed',
-      };
-    })
-    .reverse();
-}
-
-// ---------------------------------------------------------------------------
 // Report: what went to each network, what it owes us
 // ---------------------------------------------------------------------------
 
@@ -229,8 +177,6 @@ export function directReport({ operatorId = null, days = 30 } = {}) {
       totalCommission: sum(lines, 'charge', 'commission') - sum(lines, 'refund', 'commission'),
       // Drivers' money the network holds and has not yet earned.
       held,
-      // The commission per month, as billed to the network: a bill and an act for each closed month.
-      bills: billsFor(o, lines),
       byDay: Array.from({ length: Math.min(31, Number(days) || 30) }, (_, i) => {
         const end = Date.now() - i * DAY;
         const start = end - DAY;

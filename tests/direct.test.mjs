@@ -158,12 +158,6 @@ describe('paying a network directly', () => {
     assert.equal(eco.commission, Math.round((done.session.cost * done.session.commissionRate) / 100));
     assert.equal(eco.held, 120000 - done.session.cost);
     assert.ok(report.lines.some(l => l.kind === 'charge' && l.ref === done.session.id));
-    // This month's commission is on its way to a bill: accruing until the month closes.
-    const bill = eco.bills[0];
-    assert.equal(bill.status, 'accruing');
-    assert.equal(bill.charges, 1);
-    assert.equal(bill.commission, eco.commission);
-    assert.match(bill.id, /^CB-[A-Z]{2}-\d{4}$/);
 
     // A refund goes back to the balance at the network, and the commission with it.
     assert.equal((await call(`/transactions/${done.transaction.id}/refund`, { method: 'POST', token: adm })).status, 200);
@@ -171,7 +165,6 @@ describe('paying a network directly', () => {
     const after = (await call('/admin/direct-settlement', { token: adm })).data.rows.find(r => r.operatorId === 'op-002');
     assert.equal(after.charged, 0);
     assert.equal(after.commission, 0);
-    assert.equal(after.bills[0].commission, 0, 'the refund takes the commission off the bill');
   });
 
   test('a network sees only its own money trail', async () => {
