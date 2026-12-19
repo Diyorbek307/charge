@@ -5014,5 +5014,6 @@
 "Завтра срок оплаты долга": "Debt due tomorrow",
 "Мало денег на балансе сети": "Low balance at the network",
 "Завтра срок оплаты долга за зарядку: {0}, до {1}. Погасите его в кошельке — иначе зарядка в долг приостановится": "Your charging debt is due tomorrow: {0}, by {1}. Pay it from your wallet, or pay-later charging will be paused",
-"На балансе сети {0} осталось {1} — пополните его, чтобы следующая зарядка там не остановилась": "{1} left on your balance at {0} — top it up so your next charge there does not stop"
+"На балансе сети {0} осталось {1} — пополните его, чтобы следующая зарядка там не остановилась": "{1} left on your balance at {0} — top it up so your next charge there does not stop",
+"Акт сверки PDF": "Reconciliation act PDF"
 }

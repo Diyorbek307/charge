@@ -69,8 +69,9 @@ function endOf(from, kind) {
 function usedIn(operatorId, from, to) {
   let kwh = 0;
   let sessions = 0;
-  for (const s of db.data.sessions) {
-    if (s.operatorId !== operatorId || (s.status !== 'completed' && s.status !== 'active')) continue;
+  // By the network's index: every network's period is read each hour, never all charges in the country.
+  for (const s of db.rowsOf('sessions', 'operatorId', operatorId)) {
+    if (s.status !== 'completed' && s.status !== 'active') continue;
     const t = Date.parse(s.start);
     if (t < from || t >= to) continue;
     kwh += s.energy || 0;
@@ -203,6 +204,40 @@ export function remindVolumeOverdue(now = Date.now()) {
       ['Период', `${p.from} — ${p.to}`],
       ['К оплате', `${p.amount.toLocaleString('ru-RU')} сум`],
       ['Срок был', p.payBy],
+    ]);
+  }
+  if (sent) db.save();
+  return sent;
+}
+
+/** Below this share of the period's volume left, the team hears that it is running out. */
+export const LOW_SHARE = 0.2;
+
+/**
+ * The bought volume running out, so the next volume is agreed in time: once
+ * when less than a fifth of the current period is left, and once more when it
+ * is used up and drivers' charging goes on by the fact.
+ */
+export function remindVolumeLow(now = Date.now()) {
+  ensureAll(now);
+  let sent = 0;
+  for (const p of periods()) {
+    if (p.from > now || p.to <= now || !(p.kwh + p.carriedIn > 0)) continue;
+    const v = view(p, now);
+    const stage = v.left <= 0 ? 'out' : v.left < v.total * LOW_SHARE ? 'low' : null;
+    if (!stage || p.lowTold === stage || (p.lowTold === 'out' && stage === 'low')) continue;
+    p.lowTold = stage;
+    sent++;
+    const op = db.byId('operators', p.operatorId);
+    const next = op?.volume?.next?.kwh;
+    void alertTeam(`volume-low:${p.id}:${stage}`, stage === 'out' ? 'Выкупленный объём у сети закончился' : 'Выкупленный объём у сети заканчивается', [
+      ['Сеть', op?.name ?? p.operatorId],
+      ['Период', `${v.from} — ${v.to}`],
+      ['Израсходовано', `${v.used.toLocaleString('ru-RU')} из ${v.total.toLocaleString('ru-RU')} кВт·ч`],
+      stage === 'out'
+        ? ['Дальше', `зарядки оплачиваются по факту, ${v.price.toLocaleString('ru-RU')} сум за 1 кВт·ч`]
+        : ['Осталось', `${v.left.toLocaleString('ru-RU')} кВт·ч`],
+      ['Следующий период', next ? `согласовано ${next.toLocaleString('ru-RU')} кВт·ч` : 'объём ещё не согласован'],
     ]);
   }
   if (sent) db.save();

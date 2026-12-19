@@ -2,7 +2,7 @@ import { db } from './db.js';
 import { api, requireAuth, emit } from './api.js';
 import { allInvoices } from './analytics.js';
 import { alertTeam } from './alerts.js';
-import { remindVolumeOverdue } from './volume.js';
+import { remindVolumeOverdue, remindVolumeLow } from './volume.js';
 
 /**
  * Paying the networks their share. Drivers' money lands on Voli's account;
@@ -80,9 +80,18 @@ export function startPayoutWatch() {
     try {
       remindOverdue();
       remindVolumeOverdue();
+      remindVolumeLow();
     } catch (e) {
       console.warn('[payouts]', e.message);
     }
   }, 60 * 60_000);
   t.unref?.();
+  // Also a little after each start: deploys more often than hourly would otherwise never get to it.
+  setTimeout(() => {
+    try {
+      remindVolumeLow();
+    } catch (e) {
+      console.warn('[payouts]', e.message);
+    }
+  }, 2 * 60_000).unref?.();
 }

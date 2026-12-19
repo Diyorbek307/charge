@@ -219,6 +219,7 @@ function Network({ v, reload }: { v: VolumeView; reload: () => void }) {
         <div className="mt-3">
           <PeriodsTable
             periods={v.periods}
+            operator={v.operator}
             action={(p, i) => (
               <div className="flex flex-col items-end gap-1.5">
                 {p.status === 'paid'

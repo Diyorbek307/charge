@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { Package, Zap, Battery, Banknote, CheckCircle2, XCircle } from 'lucide-react';
+import { Package, Zap, Battery, Banknote, CheckCircle2, XCircle, FileText } from 'lucide-react';
 import { apiClient, type VolumePeriod, type VolumeView } from '../../lib/api';
 import { money, num, dateShort } from '../../lib/analytics';
 import ExportButton from '../ExportButton';
+import { downloadVolumeAct } from '../../lib/volumeAct';
 import { Page, Card, Kpi, Pill, Empty } from '../admin/ui';
 
 /**
@@ -103,7 +104,7 @@ export function UsageBar({ p }: { p: VolumePeriod }) {
   );
 }
 
-export function PeriodsTable({ periods, action }: { periods: VolumePeriod[]; action?: (p: VolumePeriod, i: number) => ReactNode }) {
+export function PeriodsTable({ periods, operator, action }: { periods: VolumePeriod[]; operator: string; action?: (p: VolumePeriod, i: number) => ReactNode }) {
   if (!periods.length) return <Empty text="Первый период ещё не начался" />;
   return (
     <div className="overflow-x-auto">
@@ -144,7 +145,15 @@ export function PeriodsTable({ periods, action }: { periods: VolumePeriod[]; act
                 {p.kwh > 0 && p.overAmount > 0 && <span className="block text-[11px] text-red-600">{`+ ${money(p.overAmount)} сверх объёма`}</span>}
                 {!p.kwh && <span className="block text-[11px] text-slate-400">по факту зарядок</span>}
               </td>
-              <td className="px-5 py-2.5"><PayStatus p={p} /></td>
+              <td className="px-5 py-2.5">
+                <PayStatus p={p} />
+                {/* A closed period gets its act for both sides to sign. */}
+                {!p.current && (
+                  <button onClick={() => void downloadVolumeAct(p, operator)} className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-slate-200 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 whitespace-nowrap">
+                    <FileText size={11} />Акт сверки PDF
+                  </button>
+                )}
+              </td>
               {action && <td className="px-5 py-2.5 text-right">{action(p, i)}</td>}
             </tr>
           ))}
@@ -206,7 +215,7 @@ export function OperatorVolumeFinance({ data, reload }: { data: VolumeView; relo
       )}
 
       <Card pad={false} title="Периоды">
-        <PeriodsTable periods={data.periods} />
+        <PeriodsTable periods={data.periods} operator={data.operator} />
       </Card>
     </Page>
   );
