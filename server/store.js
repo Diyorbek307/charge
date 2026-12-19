@@ -35,6 +35,9 @@ export const TABLES = {
   wallets: { kind: 'keyed' },
   inbox: { kind: 'keyed' },
   pointBalances: { kind: 'keyed', table: 'point_balances' },
+  // Bonus money per driver ({ grants }), and the list of every grant and spend.
+  bonuses: { kind: 'keyed' },
+  bonusLedger: { kind: 'list', table: 'bonus_ledger', id: 'id', cols: { id: 'id', user_id: 'userId', ts: 'ts' }, indexes: [['user_id']] },
 };
 /** The document's mark that its big collections live in the tables. */
 export const STORE_FORMAT = 2;
@@ -697,6 +700,15 @@ export class PostgresStore {
     if (a.rows.length) return true;
     const b = await client.query('SELECT 1 FROM onecharge_state WHERE id = 1');
     return b.rows.length > 0;
+  }
+
+  /** Whether any table already holds rows: the move into tables was made here. */
+  async hasRows() {
+    const client = await this.#tables();
+    for (const name of Object.keys(TABLES)) {
+      if ((await client.query(`SELECT 1 FROM ${sqlName(name)} LIMIT 1`)).rows.length) return true;
+    }
+    return false;
   }
 
   /** Every backup as stored, for copying to another database. */

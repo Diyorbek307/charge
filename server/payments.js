@@ -111,6 +111,7 @@ async function syncReceipt(order) {
       if (order.status === 'expired') alertTeam(`payme-late:${order.id}`, 'Payme: чек оплачен после того, как мы его закрыли — деньги зачислены', [['Счёт', order.id], ['Сумма', `${order.amount} сум`]]);
       order.status = 'pending';
       order.payme = { id: order.receipt.id, state: 2, performTime: Date.now() };
+      paymeIndexed(order);
       credit(order, 'payme');
     } else if (order.status !== 'pending') {
       db.save();
@@ -155,7 +156,7 @@ let paymeFailures = 0;
  * receipts never hides an older one that was paid.
  */
 async function sweepReceipts() {
-  const due = orders().filter(recheckable).sort((a, b) => String(a.receipt.checkedAt ?? '').localeCompare(String(b.receipt.checkedAt ?? '')));
+  const due = (orders(), [...db.rowsOf('payments', 'status', 'pending'), ...db.rowsOf('payments', 'status', 'expired')]).filter(recheckable).sort((a, b) => String(a.receipt.checkedAt ?? '').localeCompare(String(b.receipt.checkedAt ?? '')));
   for (const o of due.slice(0, 60)) await syncReceipt(o);
 }
 if (receiptsOn()) setInterval(() => { sweepReceipts().catch(() => {}); }, 30_000).unref();
@@ -231,7 +232,30 @@ paymentsApi.use(express.json());
 paymentsApi.use(express.urlencoded({ extended: false }));
 
 const orders = () => (db.data.payments ??= []);
-const findOrder = id => orders().find(o => o.id === id) ?? null;
+const findOrder = id => (orders(), db.byId('payments', id));
+
+/**
+ * Orders by their Payme transaction: Payme asks by it on every step of a
+ * payment. Read from all orders once, then kept as transactions are made; made
+ * again if the list itself was replaced (a reset, a restore).
+ */
+let paymeIndex = null;
+let paymeIndexOf = null;
+function paymeOrders(id) {
+  if (paymeIndexOf !== orders()) {
+    paymeIndex = new Map();
+    paymeIndexOf = orders();
+    for (const o of paymeIndexOf) if (o.payme?.id) paymeIndexed(o);
+  }
+  return (paymeIndex.get(String(id)) ?? []).filter(o => o.payme?.id === id);
+}
+function paymeIndexed(order) {
+  if (!paymeIndex || paymeIndexOf !== orders()) return; // built on the next question, with this order in it
+  const id = String(order.payme.id);
+  const list = paymeIndex.get(id) ?? [];
+  if (!list.includes(order)) list.push(order);
+  paymeIndex.set(id, list);
+}
 
 function viewerOf(req) {
   return db.resolveToken(tokenOf(req))?.account ?? null;
@@ -245,15 +269,20 @@ function safeEqual(a, b) {
 
 /** Pending orders nobody paid for within a day stop being payable. */
 /** Money records are kept; only long-expired orders nobody paid may go (server/orderKeep.js). */
+let prunedAt = 0;
 function pruneOrders() {
+  // Looking through every order is not for each new one: at most once an hour.
+  if (Date.now() - prunedAt < 3600_000) return;
+  prunedAt = Date.now();
   const kept = keptOrders(orders());
   if (kept !== orders()) db.data.payments = kept;
 }
 
 function expireStale() {
   const now = Date.now();
-  for (const o of orders()) {
-    if (o.status === 'pending' && !o.payme?.id && !o.click && !o.receipt && now -new Date(o.created).getTime() > ORDER_TTL_MS) {
+  orders();
+  for (const o of db.rowsOf('payments', 'status', 'pending')) {
+    if (!o.payme?.id && !o.click && !o.receipt && now -new Date(o.created).getTime() > ORDER_TTL_MS) {
       o.status = 'expired';
     }
   }
@@ -368,7 +397,7 @@ paymentsApi.post('/topup', async (req, res) => {
   expireStale();
   const walletId = account.portal === 'business' ? account.orgId : account.id;
   if (!db.data.wallets[walletId]) return res.status(404).json({ error: 'Кошелёк не найден' });
-  if (orders().filter(o => o.userId === account.id && o.status === 'pending').length >= MAX_PENDING_PER_USER) {
+  if (db.rowsOf('payments', 'userId', account.id).filter(o => o.status === 'pending').length >= MAX_PENDING_PER_USER) {
     return res.status(429).json({ error: 'Слишком много неоплаченных счетов — оплатите или подождите' });
   }
 
@@ -415,7 +444,7 @@ paymentsApi.get('/', async (req, res) => {
   const account = viewerOf(req);
   if (!account) return res.status(401).json({ error: 'Не авторизован' });
   expireStale();
-  const mine = orders().filter(o => o.userId === account.id).slice(0, 20);
+  const mine = db.rowsOf('payments', 'userId', account.id).slice(0, 20);
   // Back from Payme: the driver's open receipts are checked right away.
   await Promise.all(mine.filter(recheckable).slice(0, 5).map(syncReceipt));
   res.json(mine.map(publicOrder));
@@ -458,7 +487,7 @@ function paymeOrderFor(account, operatorId) {
 }
 
 function paymeTransaction(id, operatorId) {
-  const order = orders().find(o => o.payme?.id === id && sameMerchant(o, operatorId));
+  const order = paymeOrders(id).find(o => sameMerchant(o, operatorId));
   if (!order) throw new PaymeError(-31003, paymeMessage('Транзакция не найдена', 'Transaction not found', 'Tranzaksiya topilmadi'));
   return order;
 }
@@ -498,7 +527,7 @@ export function paymeRpc(method, params = {}, operatorId = null) {
     }
 
     case 'CreateTransaction': {
-      const existing = orders().find(o => o.payme?.id === params.id && sameMerchant(o, operatorId));
+      const existing = paymeOrders(params.id).find(o => sameMerchant(o, operatorId));
       if (existing) {
         if (existing.payme.state !== 1) {
           throw new PaymeError(-31008, paymeMessage('Невозможно выполнить операцию', 'Unable to perform operation'));
@@ -517,6 +546,7 @@ export function paymeRpc(method, params = {}, operatorId = null) {
         throw new PaymeError(-31050, paymeMessage('По заказу уже есть транзакция', 'Order already has a transaction'), 'order_id');
       }
       order.payme = { id: String(params.id), time: Number(params.time), createTime: Date.now(), performTime: 0, cancelTime: 0, state: 1, reason: null };
+      paymeIndexed(order);
       db.save();
       return { create_time: order.payme.createTime, transaction: order.payme.id, state: 1 };
     }

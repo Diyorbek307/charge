@@ -135,6 +135,7 @@ class Database {
     this.listeners = new Set();
     // Records added or put in as plain objects the code still holds: compared with their JSON for a while.
     this.watched = new Map();
+    this.saveStats = { saves: 0, rows: 0, maxRows: 0, maxCommitMs: 0, maxCollectMs: 0, docBytes: 0 };
     this.watchTimer = null;
     this.lastDocJson = null;
     this.tracker = {
@@ -169,14 +170,27 @@ class Database {
         await this.store.loadRows(sink);
         for (const t of this.tables.values()) t.loaded(this.store instanceof PostgresStore ? RID_GAP : 0);
         this.lastDocJson = this.#docJson();
+        // A collection moved out of the document into its new table: both are written at once.
+        if (this.docMoved) {
+          this.docMoved = false;
+          this.lastDocJson = null;
+          this.save();
+        }
       } else {
         // The whole state in one document, as before 19.12.2026: a copy of it goes
         // into the backups first, then it is written as rows, in one transaction.
+        // Tables that already hold rows mean the move was made, and an older server
+        // wrote its document since: moving again would put its state over the rows.
+        // After a deliberate rollback to the old version, MOVE_AGAIN=true moves its newer document over the rows.
+        if (process.env.MOVE_AGAIN !== 'true' && (await this.store.hasRows?.())) {
+          throw new Error('[db] the tables hold data but the document is in the old format (an older server wrote it after the move). Nothing done: check, then restore with scripts/restore-backup.mjs, or set MOVE_AGAIN=true to move this document over the rows');
+        }
         const kept = await this.store.keepLegacy(head);
         this.#install(head.doc);
         await this.#writeAll();
         this.store.retireLegacy?.();
         console.log(`[db] moved into tables: ${this.#sizes()}; the copy from before is kept as ${kept}`);
+        this.#holdDocument();
       }
       freshDemoPhotos(this.data);
       demoRatesAt5(this.data);
@@ -189,15 +203,39 @@ class Database {
     console.log(`[db] ready · ${this.store.describe()}`);
   }
 
+  /**
+   * During a deploy the previous server runs on for a while and, on its way out,
+   * saves its whole one-document state over the new small document. For a few
+   * minutes after the move the document is written again every 20 seconds, so
+   * the last word is this server's.
+   */
+  #holdDocument(ms = 5 * 60_000) {
+    const until = Date.now() + ms;
+    const timer = setInterval(() => {
+      if (Date.now() > until) return clearInterval(timer);
+      this.lastDocJson = null;
+      this.save();
+    }, 20_000);
+    timer.unref?.();
+  }
+
   /** `db.data` for a state: the small document as it is, the big collections as tables. */
   #install(state, fill = true) {
     this.tables = new Map();
+    this.docMoved = false;
     this.watched.clear();
     const data = {};
     for (const [k, v] of Object.entries(state ?? {})) if (!TABLES[k] && k !== '__store') data[k] = v;
     for (const [name, def] of Object.entries(TABLES)) {
       const table = def.kind === 'list' ? new ListTable(name, def, this.tracker) : new KeyedTable(name, def, this.tracker);
       if (fill) table.fill(name === 'pointBalances' && !state?.pointBalances ? pointSums(state?.points) : state?.[name]);
+      // A collection that became a table after this store was made is still in its
+      // document: its records move into the table with the next save.
+      else if (state && Object.hasOwn(state, name) && state[name] !== null && typeof state[name] === 'object') {
+        table.fill(state[name]);
+        table.rewrite = true;
+        this.docMoved = true;
+      }
       this.tables.set(name, table);
       // Always there, never replaced: `db.data.tokens = list` puts the list's records in the table.
       Object.defineProperty(data, name, { get: () => table.container, set: v => table.replace(v), enumerable: true, configurable: false });
@@ -232,21 +270,34 @@ class Database {
     this.lastDocJson = docJson;
   }
 
+  /**
+   * A plain object the code may still hold (a record it inserted, an object it
+   * put into one): compared with what was written, now and then, for WATCH_MS.
+   * Most code changes such an object at once or never, so the checks start every
+   * second and grow apart, up to a minute: few checks for many new records.
+   */
   #watch(table, root, obj) {
+    const now = Date.now();
     const w = this.watched.get(obj);
     if (w) {
-      w.until = Date.now() + WATCH_MS;
+      w.until = now + WATCH_MS;
       w.root = root;
       w.table = table;
-    } else this.watched.set(obj, { table, root, json: undefined, until: Date.now() + WATCH_MS });
+      w.step = 1000;
+      w.next = now + 1000;
+    } else this.watched.set(obj, { table, root, json: undefined, until: now + WATCH_MS, step: 1000, next: now + 1000 });
     if (!this.watchTimer) {
-      this.watchTimer = setInterval(() => this.#sweep(), 1000);
+      this.watchTimer = setInterval(() => this.#sweep('due'), 1000);
       this.watchTimer.unref?.();
     }
   }
 
-  /** A watched object that changed since it was last written: its record is saved again. */
-  #sweep(onlyNew = false) {
+  /**
+   * Watched objects that changed since they were last written: their records are
+   * saved again. `new` only notes how the newly watched look as they are written;
+   * `due` checks those whose time has come; `all` checks every one (a flush).
+   */
+  #sweep(mode = 'all') {
     const now = Date.now();
     let changed = false;
     for (const [obj, w] of this.watched) {
@@ -254,15 +305,20 @@ class Database {
         this.watched.delete(obj);
         continue;
       }
-      if (onlyNew && w.json !== undefined) continue;
       if (!w.table.isMember(w.root)) continue;
+      if (mode === 'new' && w.json !== undefined) continue;
+      if (mode === 'due' && w.json !== undefined && w.next > now) continue;
       const json = jsonOf(obj);
       if (w.json !== undefined && json !== w.json) {
         w.table.markDirty(w.root);
         changed = true;
-      }
+        w.step = 1000;
+      } else if (w.json !== undefined) w.step = Math.min(w.step * 2, 60_000);
+      w.next = now + w.step;
       w.json = json;
     }
+    // Indexed fields changed on plain objects: the indexes follow on every pass.
+    if (mode !== 'new') for (const t of this.tables.values()) t.settle?.();
     if (!this.watched.size && this.watchTimer) {
       clearInterval(this.watchTimer);
       this.watchTimer = null;
@@ -274,7 +330,7 @@ class Database {
   #collect() {
     const t0 = performance.now();
     // Objects watched since the last save get the JSON they are written with as their mark.
-    this.#sweep(true);
+    this.#sweep('new');
     const tables = [];
     for (const t of this.tables.values()) {
       const part = t.collect(this.serialize);
@@ -293,7 +349,16 @@ class Database {
       const batch = this.#collect();
       if (!batch) return;
       try {
+        const t0 = performance.now();
         await this.store.commit(batch);
+        const st = this.saveStats;
+        const rows = batch.tables.reduce((n, t) => n + t.upserts.length + t.deletes.length, 0);
+        st.saves++;
+        st.rows += rows;
+        st.maxRows = Math.max(st.maxRows, rows);
+        st.maxCommitMs = Math.max(st.maxCommitMs, Math.round(performance.now() - t0));
+        st.maxCollectMs = Math.max(st.maxCollectMs, Math.round(this.stringifyMs));
+        if (batch.doc !== null) st.docBytes = batch.doc.length;
         this.saveError = null;
         this.saveReported = false;
         this.failingSince = null;
@@ -324,6 +389,11 @@ class Database {
       }
     });
     return this.writing;
+  }
+
+  /** How the saves went since the start: for the stress test and the admin's checks. */
+  get stats() {
+    return { ...this.saveStats, watched: this.watched.size, docBytes: this.saveStats.docBytes || this.lastDocJson?.length || 0 };
   }
 
   /** Where the data lives and whether the last write reached it. */
@@ -418,6 +488,27 @@ class Database {
     return this.all(collection).filter(item => item?.[field] === value);
   }
 
+  /** A driver, network or company account by how it signs in: from the index by login. */
+  accountByLogin(portal, login) {
+    if (login === undefined || login === null || login === '') return null;
+    return this.rowsOf('accounts', 'login', login).find(a => a.portal === portal) ?? null;
+  }
+
+  /** Takes a record out of its collection; for the tables, found by its number, not by a scan. */
+  remove(collection, record) {
+    const t = this.tables.get(collection);
+    const i = t?.kind === 'list' ? t.positionOf(record) : this.all(collection).indexOf(record);
+    if (i < 0) return false;
+    this.data[collection].splice(i, 1);
+    this.save();
+    return true;
+  }
+
+  /** Signs an account out everywhere; `keep` (a stored token hash) stays signed in. */
+  dropTokens(accountId, keep = null) {
+    for (const t of this.rowsOf('tokens', 'accountId', accountId)) if (t.token !== keep) this.remove('tokens', t);
+  }
+
   /** Adds a record first in its collection; for the tables, returns the tracked record to keep working with. */
   insert(collection, doc) {
     this.data[collection].unshift(doc);
@@ -455,10 +546,7 @@ class Database {
     });
     // Sign-ins expire when idle (IDLE_MS); the cap only guards memory, per account.
     const mine = this.rowsOf('tokens', 'accountId', account.id);
-    if (mine.length > TOKENS_PER_ACCOUNT) {
-      const drop = new Set(mine.slice(TOKENS_PER_ACCOUNT));
-      this.data.tokens = this.data.tokens.filter(t => !drop.has(t));
-    }
+    for (const t of mine.slice(TOKENS_PER_ACCOUNT)) this.remove('tokens', t);
     this.save();
     return token;
   }
@@ -503,8 +591,7 @@ class Database {
     const entry = tokens.byId(hashToken(token)) ?? tokens.byId(String(token));
     if (!entry) return;
     entry.revoked = true;
-    const i = this.data.tokens.indexOf(entry);
-    if (i >= 0) this.data.tokens.splice(i, 1);
+    this.remove('tokens', entry);
     this.save();
   }
 }

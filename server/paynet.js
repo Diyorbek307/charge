@@ -49,9 +49,8 @@ const stamp = (ms = Date.now()) => new Date(ms + 5 * 3600_000).toISOString().rep
 /** Each driver's account number for Paynet: eight digits, made once. */
 export function accountNumber(account) {
   if (account.payNo) return account.payNo;
-  const taken = new Set(db.data.accounts.map(a => a.payNo).filter(Boolean));
   let n;
-  do n = String(10_000_000 + crypto.randomInt(89_999_999)); while (taken.has(n));
+  do n = String(10_000_000 + crypto.randomInt(89_999_999)); while (db.rowsOf('accounts', 'payNo', n).length);
   account.payNo = n;
   db.save();
   return n;
@@ -62,7 +61,9 @@ function accountFor(raw) {
   const v = String(raw ?? '').replace(/\D/g, '');
   if (!v) return null;
   const phone = v.length === 9 ? `998${v}` : v;
-  return db.data.accounts.find(a => a.portal === 'driver' && (a.payNo === v || String(a.login ?? '').replace(/\D/g, '') === phone)) ?? null;
+  // From the indexes: the Voli number, then the phone as drivers sign in with it.
+  const driver = list => list.find(a => a.portal === 'driver') ?? null;
+  return driver(db.rowsOf('accounts', 'payNo', v)) ?? db.accountByLogin('driver', `+${phone}`) ?? db.accountByLogin('driver', phone);
 }
 
 function authorized(req) {

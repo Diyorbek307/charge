@@ -49,7 +49,7 @@ async function bootstrap() {
     console.log(`[review] created ${REVIEW_EMAIL}`);
   } else if (!(await verifyPasswordAsync(account, PASSWORD))) {
     Object.assign(account, await hashPasswordAsync(PASSWORD), { noPassword: false });
-    db.data.tokens = db.data.tokens.filter(t => t.accountId !== account.id);
+    db.dropTokens(account.id);
     console.log(`[review] password of ${REVIEW_EMAIL} updated from REVIEW_PASSWORD`);
   }
   // Something to charge with, as long as the money is not real.

@@ -15,7 +15,7 @@ import { orgOf, isCompany, DEMO_ORG } from './org.js';
 const MAX_IMPORT = 500;
 const MAX_LIMIT = 100_000_000;
 const text = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
-const driverByPhone = phone => db.data.accounts.find(a => a.portal === 'driver' && a.login === phone) ?? null;
+const driverByPhone = phone => db.accountByLogin('driver', phone);
 
 /** Checks one row; an error text, or the cleaned employee. */
 function clean(row) {

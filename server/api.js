@@ -279,7 +279,7 @@ function statsFor(viewer) {
   if (viewer?.portal === 'admin') return full;
   if (viewer?.portal === 'operator') {
     const since = todayStart();
-    const mine = db.data.sessions.filter(s => s.operatorId === viewer.orgId && s.status === 'completed' && Date.parse(s.start) >= since);
+    const mine = db.rowsOf('sessions', 'operatorId', viewer.orgId).filter(s => s.status === 'completed' && Date.parse(s.start) >= since);
     return {
       ...full,
       revenueToday: mine.reduce((n, s) => n + s.cost, 0),
@@ -339,19 +339,17 @@ const visibleStations = viewer => db.data.stations.filter(st => !stationHiddenFo
 function stateFor(viewer) {
   const d = db.data;
   const queues = pruneQueues();
-  const activeBookings = pruneBookings().filter(b => b.status === 'active');
+  const activeBookings = pruneBookings();
   const bookingsFor = v => [
-    ...d.bookings.filter(b => b.userId === v.id),
+    ...db.rowsOf('bookings', 'userId', v.id),
     ...activeBookings.filter(b => b.userId !== v.id).map(anonBooking),
   ];
   // The networks a viewer may see: like their stations, the demo ones go once money is real, test ones but for testers.
   const publicOperators = d.operators.filter(o => viewer?.portal === 'admin' || (!demoStationHidden({ operatorId: o.id }) && (!testNetwork(o) || seesTestNetworks(viewer)))).map(({ id, name, logo, stations, evse, status, integration, since, region }) => ({
     id, name, logo, stations, evse, status, integration, since, region,
   }));
-  const txFor = sessions => {
-    const ids = new Set(sessions.map(s => s.id));
-    return d.transactions.filter(t => ids.has(t.sessionId));
-  };
+  // From the index by session: a viewer's few charges, not every payment ever made.
+  const txFor = sessions => sessions.flatMap(s => db.rowsOf('transactions', 'sessionId', s.id));
   // Every running session plus the most recent ones; the full history is
   // served by /analytics so the live snapshot stays small.
   const recent = (list, n = 150) => {
@@ -396,7 +394,7 @@ function stateFor(viewer) {
   const ownQueue = q => (q.userId === viewer.id ? q : anonQueue(q));
 
   if (viewer.portal === 'operator') {
-    const sessions = recent(d.sessions.filter(s => s.operatorId === viewer.orgId));
+    const sessions = recent(db.rowsOf('sessions', 'operatorId', viewer.orgId));
     const ownStations = new Set(d.stations.filter(st => st.operatorId === viewer.orgId).map(st => st.id));
     return {
       ...base,
@@ -424,7 +422,7 @@ function stateFor(viewer) {
   }
 
   // driver
-  const sessions = recent(d.sessions.filter(s => s.userId === viewer.id));
+  const sessions = recent(db.rowsOf('sessions', 'userId', viewer.id));
   return {
     ...base,
     sessions,
@@ -744,7 +742,7 @@ api.post('/auth/login', async (req, res) => {
   if (stop) return tooMany(res, stop, 'Слишком много неверных попыток входа');
   if (portal === 'admin' && adminIpRefused(req)) return res.status(403).json({ error: 'Вход в админ-панель с этого адреса закрыт' });
   if (portal === 'driver' && refuseUninvited(res, invitedLogin(loginKey))) return;
-  const account = db.find('accounts', a => a.portal === portal && a.login === loginKey);
+  const account = db.accountByLogin(portal, loginKey);
   // The demo driver's password is public too: once real money is taken, it opens nothing.
   if (portal === 'driver' && !playMoney() && DEMO_ACCOUNTS.some(d => d.portal === 'driver' && d.login === loginKey && d.password === password)) {
     attempt(ipKey, 100, 10 * 60_000);
@@ -943,7 +941,7 @@ function passwordProblem(password) {
   return null;
 }
 
-const findDriver = phone => db.find('accounts', a => a.portal === 'driver' && a.login === phone);
+const findDriver = phone => db.accountByLogin('driver', phone);
 
 api.get('/auth/sms/status', (_req, res) => {
   res.json({ configured: smsConfigured(), demo: DEMO_MODE && !smsConfigured() });
@@ -1041,7 +1039,7 @@ api.post('/auth/password/reset', async (req, res) => {
 
   Object.assign(account, await hashPasswordAsync(String(password)));
   // Whoever held the old password is signed out everywhere.
-  db.data.tokens = db.data.tokens.filter(t => t.accountId !== account.id);
+  db.dropTokens(account.id);
   db.save();
   emit({
     type: 'auth.reset',
@@ -1062,7 +1060,7 @@ api.post('/auth/password/reset', async (req, res) => {
 api.post('/auth/otp/request', (req, res) => {
   if (!playMoney()) return res.status(404).json({ error: 'Not found' });
   const phone = String(req.body?.phone ?? '').replace(/[^\d+]/g, '');
-  const account = db.find('accounts', a => a.portal === 'driver' && a.login === phone.toLowerCase());
+  const account = db.accountByLogin('driver', phone.toLowerCase());
   if (!account) return res.status(404).json({ error: 'Номер не найден. Используйте демо-номер.' });
   res.json({ sent: true, hint: account.otp });
 });
@@ -1073,7 +1071,7 @@ api.post('/auth/otp/verify', (req, res) => {
   const code = String(req.body?.code ?? '');
   const tries = attempt(`otp:${phone}`, 5, 15 * 60_000);
   if (!tries.ok) return tooMany(res, tries);
-  const account = db.find('accounts', a => a.portal === 'driver' && a.login === phone.toLowerCase());
+  const account = db.accountByLogin('driver', phone.toLowerCase());
   if (!account || !account.otp || account.otp !== code) return res.status(401).json({ error: 'Неверный код' });
   if (isBlocked(account.id)) return res.status(403).json({ error: 'Аккаунт заблокирован — обратитесь в поддержку' });
 
@@ -1121,7 +1119,7 @@ api.get('/auth/sessions', requireAuth(), (req, res) => {
 
 api.post('/auth/sessions/revoke-others', requireAuth(), (req, res) => {
   const before = db.data.tokens.length;
-  db.data.tokens = db.data.tokens.filter(t => t.accountId !== req.account.id || t.token === req.tokenEntry.token);
+  db.dropTokens(req.account.id, req.tokenEntry.token);
   db.save();
   res.json({ revoked: before - db.data.tokens.length });
 });
@@ -1137,7 +1135,7 @@ api.post('/auth/password', requireAuth(), async (req, res) => {
   const { salt, hash } = await hashPasswordAsync(String(next));
   db.update('accounts', req.account.id, { salt, hash });
   // Everyone else signed in as this account is signed out.
-  db.data.tokens = db.data.tokens.filter(t => t.accountId !== req.account.id || t.token === req.tokenEntry.token);
+  db.dropTokens(req.account.id, req.tokenEntry.token);
   db.save();
   emit({
     type: 'auth.password',
@@ -1433,7 +1431,8 @@ api.get('/admin/programs', requireAuth('admin'), (_req, res) => {
 });
 api.post('/admin/bonus', requireAuth('admin'), (req, res) => {
   const login = String(req.body?.phone ?? '').replace(/[^\d+]/g, '');
-  const account = db.find('accounts', a => a.portal === 'driver' && (a.login === login || a.id === req.body?.userId));
+  const byId = req.body?.userId ? db.byId('accounts', req.body.userId) : null;
+  const account = db.accountByLogin('driver', login) ?? (byId?.portal === 'driver' ? byId : null);
   const r = grantManual(account, req.body?.amount, req.body?.reason);
   if (r.error) return res.status(r.status).json({ error: r.error });
   emit({ type: 'reward.granted', portal: 'admin', actor: req.account.name, message: `+${r.grant.amount.toLocaleString('ru-RU')} сум бонусом · ${r.grant.title}`, entity: r.grant.id, payload: { userId: account.id, amount: r.grant.amount, kind: r.grant.kind, title: r.grant.title, manual: true } });
@@ -1781,7 +1780,7 @@ export function beginSession(account, stationId, connectorId, opts = {}) {
   }
 
   // One car, one plug: without this a single account could occupy the network.
-  if (db.data.sessions.some(s => s.status === 'active' && s.userId === account.id)) {
+  if (db.rowsOf('sessions', 'userId', account.id).some(s => s.status === 'active')) {
     return { status: 409, error: 'У вас уже идёт зарядка' };
   }
 
@@ -1861,7 +1860,7 @@ export function beginSession(account, stationId, connectorId, opts = {}) {
   // A network's own promo, paid by the network: the driver pays less, it earns less.
   // A campaign Voli pays for leaves the network its full price.
   const promo = partnerNet ? null : promoFor(station, account, Date.now(), { voli: bonusOpen(account.id) });
-  const session = {
+  let session = {
     id: db.nextId('session', 'S-'),
     userId: account.id,
     user: account.name,
@@ -1906,7 +1905,8 @@ export function beginSession(account, stationId, connectorId, opts = {}) {
   if (booked) booked.status = 'used';
   // Starting here settles this driver's place in the station's queue.
   db.data.queues = db.data.queues.filter(q => !(q.stationId === station.id && q.userId === account.id));
-  db.insert('sessions', session);
+  // From here on the tracked record: changes the callers make to it are saved and indexed at once.
+  session = db.insert('sessions', session);
   pendingStarts.delete(account.id);
 
   const vehicle = db.find('vehicles', v => v.driverId === account.id);
@@ -2041,7 +2041,7 @@ export function completeSession(session, actor, { energyKwh = null, simulated = 
   // Billed once, whatever asks twice: a network resending its final record,
   // a stop racing the station's own report. The second call changes nothing.
   if (session.status !== 'active') {
-    return { session, transaction: db.find('transactions', t => t.sessionId === session.id) ?? null, already: true };
+    return { session, transaction: db.rowsOf('transactions', 'sessionId', session.id)[0] ?? null, already: true };
   }
   const minutes = Math.max(1, (Date.now() - new Date(session.start).getTime()) / 60000);
   // Demo charging curve: what a car really draws (DC tapers, AC is capped by
@@ -2103,7 +2103,7 @@ export function completeSession(session, actor, { energyKwh = null, simulated = 
     }
   }
 
-  const transaction = {
+  let transaction = {
     id: db.nextId('txn', 'TXN-'),
     sessionId: session.id,
     userId: session.userId,
@@ -2113,7 +2113,7 @@ export function completeSession(session, actor, { energyKwh = null, simulated = 
     status: 'completed',
     time: session.end,
   };
-  db.insert('transactions', transaction);
+  transaction = db.insert('transactions', transaction);
 
   const walletId = session.corporate ? orgOf(session) : session.familyOwner ?? session.userId;
   const wallet = db.data.wallets[walletId];
@@ -2410,11 +2410,14 @@ function bookingOutcome(b, now = Date.now()) {
   return 'no-show';
 }
 
-/** Bookings whose window has passed: a no-show loses the fee; a driver who could not use it gets it back. */
+/**
+ * Bookings whose window has passed: a no-show loses the fee; a driver who could
+ * not use it gets it back. Returns the active ones left (from the index by status).
+ */
 function pruneBookings() {
   const now = Date.now();
-  for (const b of db.data.bookings) {
-    if (b.status !== 'active' || now <= ms(b.graceUntil)) continue;
+  for (const b of db.rowsOf('bookings', 'status', 'active')) {
+    if (now <= ms(b.graceUntil)) continue;
     const outcome = bookingOutcome(b, now);
     if (outcome === 'came') {
       b.status = 'used';
@@ -2437,16 +2440,15 @@ function pruneBookings() {
       payload: { stationId: b.stationId, connectorId: b.connectorId, refunded: refund, userId: b.userId },
     });
   }
-  return db.data.bookings;
+  return db.rowsOf('bookings', 'status', 'active');
 }
 
 /** The active booking holding a connector right now, if any. */
 function bookingHolding(stationId, connectorId, at = Date.now()) {
   pruneBookings();
   return (
-    db.data.bookings.find(
+    db.rowsOf('bookings', 'status', 'active').find(
       b =>
-        b.status === 'active' &&
         b.stationId === stationId &&
         b.connectorId === connectorId &&
         ms(b.startsAt) - BOOKING_LEAD_MS() <= at &&
@@ -2476,16 +2478,15 @@ api.post('/stations/:id/bookings', requireAuth('driver', 'business'), featureOn(
 
   pruneBookings();
   const account = req.account;
-  if (db.data.bookings.some(b => b.status === 'active' && b.userId === account.id)) {
+  if (db.rowsOf('bookings', 'userId', account.id).some(b => b.status === 'active')) {
     return res.status(409).json({ error: 'У вас уже есть активная бронь' });
   }
 
   const endMs = startMs + minutes * 60_000;
   const graceMs = startMs + BOOKING_GRACE_MS();
   const windowEnd = Math.max(endMs, graceMs);
-  const clash = db.data.bookings.some(
+  const clash = db.rowsOf('bookings', 'status', 'active').some(
     b =>
-      b.status === 'active' &&
       b.stationId === station.id &&
       b.connectorId === connector.id &&
       ms(b.startsAt) < windowEnd &&

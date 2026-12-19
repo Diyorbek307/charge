@@ -309,7 +309,7 @@ function upsertLocation(partner, loc, tariffs = new Map()) {
 function applyEvseStatus(station, connector, ocpiStatus, announce = true) {
   const next = STATUS[ocpiStatus];
   if (!next || connector.status === next) return;
-  const running = db.data.sessions.some(s => s.status === 'active' && s.stationId === station.id && s.connectorId === connector.id);
+  const running = db.rowsOf('sessions', 'status', 'active').some(s => s.stationId === station.id && s.connectorId === connector.id);
   if (running && next === 'available') return;
   connector.status = next;
   if (announce) {
@@ -508,7 +508,7 @@ ocpiApi.patch(`${loc}/:evseUid/:connectorId`, partnerAuth, evseUpdate);
 /** The partner reports a session: it opens ours when it starts, meters it while it runs. */
 function sessionUpdate(req, res) {
   const s = { ...req.body, id: req.params.sessionId };
-  let session = db.data.sessions.find(x => x.ocpiSessionId === s.id && x.ocpiPartnerId === req.partner.id);
+  let session = db.rowsOf('sessions', 'ocpiSessionId', s.id).find(x => x.ocpiPartnerId === req.partner.id);
 
   if (!session && req.method === 'PUT' && ['PENDING', 'ACTIVE'].includes(s.status)) {
     const account = db.byId('accounts', String(s.cdr_token?.uid ?? ''));
@@ -516,7 +516,7 @@ function sessionUpdate(req, res) {
     const connector = station?.connectors.find(c => c.ocpi?.evseUid === s.evse_uid && (!s.connector_id || c.ocpi.connectorId === s.connector_id));
     if (!account || !station || !connector) return res.status(404).json(envelope(null, 2003, 'Unknown token, location or EVSE'));
     // The partner may already have reported the EVSE as charging — that is this very session.
-    if (connector.status === 'occupied' && !db.data.sessions.some(x => x.status === 'active' && x.stationId === station.id && x.connectorId === connector.id)) {
+    if (connector.status === 'occupied' && !db.rowsOf('sessions', 'status', 'active').some(x => x.stationId === station.id && x.connectorId === connector.id)) {
       connector.status = 'available';
     }
     const r = beginSession(account, station.id, connector.id, { source: 'ocpi' });
@@ -540,7 +540,7 @@ ocpiApi.patch(`/emsp/${OCPI_VERSION}/sessions/:cc/:pid/:sessionId`, partnerAuth,
 /** The final record of a charge: energy and price as the partner billed it. */
 ocpiApi.post(`/emsp/${OCPI_VERSION}/cdrs`, partnerAuth, (req, res) => {
   const cdr = req.body ?? {};
-  const session = db.data.sessions.find(x => x.ocpiSessionId === cdr.session_id && x.ocpiPartnerId === req.partner.id);
+  const session = db.rowsOf('sessions', 'ocpiSessionId', cdr.session_id).find(x => x.ocpiPartnerId === req.partner.id);
   if (!session) return res.status(404).json(envelope(null, 2003, 'Unknown session'));
   if (session.status === 'active') {
     const total = Number(cdr.total_cost?.incl_vat ?? cdr.total_cost?.excl_vat);

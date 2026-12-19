@@ -12,12 +12,13 @@
  *
  *   node scripts/stress-money.mjs
  *   STRESS_DRIVERS=5000 STRESS_ROUNDS=10 node scripts/stress-money.mjs
- *   STRESS_IDLE=1000000 node scripts/stress-money.mjs   also loads a million sleeping
- *                                                       accounts, to see a big database
+ *   STRESS_IDLE=1000000 node scripts/stress-money.mjs   also a million sleeping accounts,
+ *                                                       already in the store when the server starts
+ *   STRESS_STORE=pglite node scripts/stress-money.mjs   on Postgres (PGlite) instead of the file journal
  *
  * Prints a report; exits with 1 when any check fails.
  */
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, statSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import crypto from 'node:crypto';
@@ -27,14 +28,16 @@ const ROUNDS = Number(process.env.STRESS_ROUNDS) || 8;
 const IDLE = Number(process.env.STRESS_IDLE) || 0;
 const PARALLEL = Number(process.env.STRESS_PARALLEL) || 200;
 const SEED = Number(process.env.STRESS_SEED) || 20261218;
+const STORE = process.env.STRESS_STORE === 'pglite' ? 'pglite' : 'file';
 const PAYME_KEY = 'stress-payme-key';
 
 const dataDir = mkdtempSync(join(tmpdir(), 'voli-stress-'));
+const DATABASE_URL = STORE === 'pglite' ? `pglite://${join(dataDir, 'pg').replace(/\\/g, '/')}` : '';
 const PORT = 20000 + Math.floor(Math.random() * 20000);
 Object.assign(process.env, {
   PORT: String(PORT),
   DATA_DIR: dataDir,
-  DATABASE_URL: '',
+  DATABASE_URL,
   PUBLIC_URL: '',
   DEMO_SIMULATION: 'false',
   PAYME_KEY,
@@ -120,6 +123,42 @@ async function pool(jobs, n) {
 
 // ---------------------------------------------------------------------------
 const started = Date.now();
+const consentAt = new Date().toISOString();
+const idleAccount = (i, consent) => {
+  const phone = `+99866${String(i).padStart(7, '0')}`;
+  return {
+    id: `acc-idle-${i}`, portal: 'driver', login: phone, phone, email: null, oauth: null, salt: 'x', hash: 'x', noPassword: true, otp: null,
+    name: `Driver ${i}`, role: 'Водитель', org: null, orgId: null, avatar: 'DR', lastLogin: null,
+    created: consentAt, twoFactor: { enabled: false, secret: null, pending: null }, consent,
+  };
+};
+
+// The sleeping accounts are in the store before the server starts, as in a big
+// live database: the start reads them as rows, nothing is made through the app.
+let idleWriteMs = 0;
+if (IDLE) {
+  const t = Date.now();
+  const { seed } = await import('../server/seed.js');
+  const { openStore, splitDocument, rowFor } = await import('../server/store.js');
+  const { doc, sources, rows } = splitDocument(seed());
+  const consent = { version: 1, at: consentAt, marketing: false }; // asleep: never asked again
+  function* all() {
+    yield* rows();
+    let rid = sources.accounts.length;
+    let ord = Object.keys(sources.wallets).length;
+    for (let i = 0; i < IDLE; i++) {
+      const a = idleAccount(i, consent);
+      yield rowFor('accounts', ++rid, null, a);
+      yield rowFor('wallets', a.id, ++ord, { balance: 0, currency: 'UZS', autoTopUp: false, threshold: 0, card: null });
+    }
+  }
+  const store = openStore(DATABASE_URL, dataDir);
+  await store.replaceAll(JSON.stringify(doc), all());
+  await store.close();
+  idleWriteMs = Date.now() - t;
+}
+
+const bootStarted = Date.now();
 await import('../server.js');
 const { db } = await import('../server/db.js');
 const { setting } = await import('../server/settings.js');
@@ -132,6 +171,7 @@ for (let i = 0; i < 200; i++) {
   await sleep(100);
 }
 await db.ready;
+const bootMs = Date.now() - bootStarted;
 
 // Drivers made straight in the database: signing up a thousand people over SMS
 // would only test the SMS limits.
@@ -149,9 +189,6 @@ function makeDriver(i, prefix) {
   db.data.wallets[id] = blank();
   return account;
 }
-const t0 = Date.now();
-for (let i = 0; i < IDLE; i++) makeDriver(i, 'idle');
-const idleMs = Date.now() - t0;
 const drivers = Array.from({ length: DRIVERS }, (_, i) => {
   const account = makeDriver(i, 'st');
   return { id: account.id, token: db.issueToken(account), seen: 0, notes: [] };
@@ -303,22 +340,19 @@ const q = (xs, p) => {
   return s.length ? Math.round(s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))]) : 0;
 };
 const requests = [...stats.values()].reduce((n, s) => n + s.n, 0);
-// The whole state is saved as one document: how big it is and how long writing it takes.
-const saveT = Date.now();
-let size = null;
-let saveError = null;
-try {
-  size = JSON.stringify(db.data).length;
-} catch (e) {
-  saveError = String(e.message ?? e);
-}
-const stringifyMs = Date.now() - saveT;
+// Each save writes the rows that changed: how many, and how long the slowest took.
+const flushT = Date.now();
+await db.flush();
+const flushMs = Date.now() - flushT;
+const journal = join(dataDir, 'store.ndjson');
 const mem = process.memoryUsage();
 const report = {
   drivers: DRIVERS,
   rounds: ROUNDS,
+  store: STORE,
   idleAccounts: IDLE,
-  idleLoadMs: idleMs,
+  idleWriteMs,
+  bootMs,
   requests,
   seconds: Math.round(loadMs / 100) / 10,
   perSecond: Math.round(requests / (loadMs / 1000)),
@@ -328,9 +362,24 @@ const report = {
   money: drivers.reduce((n, d) => n + db.data.wallets[d.id].balance, 0),
   refusedConnections: refused.n,
   lostRequests: lost.length,
+  lostSample: lost.slice(0, 5),
   driversWithLostAnswers: drivers.filter(d => d.uncertain).length,
   endpoints: Object.fromEntries([...stats].map(([k, s]) => [k, { n: s.n, p50: q(s.ms, 50), p95: q(s.ms, 95), p99: q(s.ms, 99), codes: s.codes }])),
-  database: { mb: size === null ? null : Math.round(size / 1e5) / 10, stringifyMs, ...(saveError ? { error: saveError } : {}) },
+  database: {
+    rows: db.counts(),
+    saves: db.stats,
+    lastFlushMs: flushMs,
+    documentKb: Math.round(db.stats.docBytes / 1024),
+    // What fills the document (everything but the tables), the biggest first.
+    documentTopKb: Object.fromEntries(
+      Object.keys(db.data)
+        .filter(k => !(k in db.counts()))
+        .map(k => [k, Math.round((JSON.stringify(db.data[k]) ?? '').length / 1024)])
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8),
+    ),
+    ...(STORE === 'file' && existsSync(journal) ? { journalMb: Math.round(statSync(journal).size / 1e5) / 10 } : {}),
+  },
   memoryMb: { rss: Math.round(mem.rss / 1e6), heap: Math.round(mem.heapUsed / 1e6) },
   failures,
   minutes: Math.round((Date.now() - started) / 600) / 100,

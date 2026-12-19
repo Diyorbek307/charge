@@ -65,7 +65,7 @@ export const plusActive = userId => !!current(userId);
 export function plusFor(userId) {
   const s = current(userId);
   const saved = s
-    ? db.data.sessions.filter(x => x.userId === userId && x.plusCovered && x.start >= s.periodStart).reduce((n, x) => n + x.plusCovered, 0)
+    ? db.rowsOf('sessions', 'userId', userId).filter(x => x.plusCovered && x.start >= s.periodStart).reduce((n, x) => n + x.plusCovered, 0)
     : 0;
   return {
     active: !!s,

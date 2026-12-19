@@ -153,7 +153,7 @@ function applyStatus(station, connector, uzStatus, announce) {
   // No price of ours here: UZGRID refuses the start, so drivers should not be offered it.
   const next = connector.uzgrid.tariffId && !connector.uzgrid.noPrice ? STATUS[uzStatus] : 'unavailable';
   if (!next || connector.status === next) return;
-  const running = db.data.sessions.some(s => s.status === 'active' && s.stationId === station.id && s.connectorId === connector.id);
+  const running = db.rowsOf('sessions', 'status', 'active').some(s => s.stationId === station.id && s.connectorId === connector.id);
   if (running && next === 'available') return;
   connector.status = next;
   if (announce) {
@@ -297,7 +297,25 @@ function describe(e) {
  * so it is VOLI- plus 15 hex characters of a hash of the account id: short, stable, unique enough.
  */
 export const tokenUid = account => `VOLI-${crypto.createHash('sha256').update(String(account.id)).digest('hex').slice(0, 15).toUpperCase()}`;
-const accountByToken = uid => db.data.accounts.find(a => a.portal === 'driver' && tokenUid(a) === uid) ?? null;
+// UZGRID asks by the token, which is a hash of the account id: the hashes are
+// worked out once and kept, not again for every driver on every question.
+const uidToAccount = new Map();
+const hashed = new Set();
+function accountByToken(uid) {
+  const known = id => {
+    const a = id ? db.byId('accounts', id) : null;
+    return a?.portal === 'driver' && tokenUid(a) === uid ? a : null;
+  };
+  const hit = known(uidToAccount.get(uid));
+  if (hit || hashed.size >= db.data.accounts.length) return hit;
+  // Drivers not hashed yet (new since the last look) are; the rest are known.
+  for (const a of db.data.accounts) {
+    if (hashed.has(a.id)) continue;
+    hashed.add(a.id);
+    if (a.portal === 'driver') uidToAccount.set(tokenUid(a), a.id);
+  }
+  return known(uidToAccount.get(uid));
+}
 
 async function ensureToken(account) {
   const st = state();
@@ -369,7 +387,7 @@ async function stopRemote(session) {
 }
 
 const stationOf = id => db.data.stations.find(st => st.uzgrid?.stationId === id) ?? null;
-const sessionOf = id => db.data.sessions.find(s => s.uzgridSessionId === id) ?? null;
+const sessionOf = id => (id === undefined ? null : (db.rowsOf('sessions', 'uzgridSessionId', id)[0] ?? null));
 
 // ---------------------------------------------------------------------------
 // Events
@@ -412,7 +430,7 @@ const handlers = {
     const account = (d.token_uid && accountByToken(d.token_uid)) || db.byId('accounts', pending.get(d.command_id)?.accountId ?? '');
     if (!station || !connector || !account) return;
     // UZGRID may already have reported the EVSE as charging — that is this very session.
-    if (connector.status === 'occupied' && !db.data.sessions.some(x => x.status === 'active' && x.stationId === station.id && x.connectorId === connector.id)) connector.status = 'available';
+    if (connector.status === 'occupied' && !db.rowsOf('sessions', 'status', 'active').some(x => x.stationId === station.id && x.connectorId === connector.id)) connector.status = 'available';
     const r = beginSession(account, station.id, connector.id, { source: 'uzgrid' });
     if (r.error) {
       emit({ type: 'session.failed', portal: 'system', actor: NAME, message: `Зарядка не началась: ${r.error}`, entity: station.id, payload: { userId: account.id } });
@@ -507,8 +525,8 @@ async function poll() {
     }
     if (st.error?.startsWith('events')) st.error = null;
     // A CDR UZGRID holds for its operator can take long: the driver is not kept "charging" meanwhile.
-    for (const s of db.data.sessions) {
-      if (s.status === 'active' && s.source === 'uzgrid' && s.uzgridStoppedAt && Date.now() - new Date(s.uzgridStoppedAt).getTime() > CDR_WAIT_MS) {
+    for (const s of db.rowsOf('sessions', 'status', 'active')) {
+      if (s.source === 'uzgrid' && s.uzgridStoppedAt && Date.now() - new Date(s.uzgridStoppedAt).getTime() > CDR_WAIT_MS) {
         settle(s, { pricing: 'as_known', missing: ['cdr'], energy_kwh: s.energy ?? 0, total_cost: null });
       }
     }

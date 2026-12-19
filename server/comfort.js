@@ -136,7 +136,7 @@ api.post('/sessions/:id/share', requireAuth('driver'), (req, res) => {
 
 /** Public, by link: where the car charges and when it is ready. No name, no money. */
 api.get('/share/:token', (req, res) => {
-  const s = db.data.sessions.find(x => x.shareToken && x.shareToken === req.params.token);
+  const s = req.params.token ? (db.rowsOf('sessions', 'shareToken', req.params.token)[0] ?? null) : null;
   if (!s) return res.status(404).json({ error: 'Ссылка устарела' });
   const st = db.byId('stations', s.stationId);
   const minutes = Math.max(0, (Date.now() - Date.parse(s.start)) / 60000);

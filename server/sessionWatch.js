@@ -62,7 +62,7 @@ function minutesLeft(session, now) {
 }
 
 async function watchGoals() {
-  for (const session of db.data.sessions.filter(s => s.status === 'active' && s.goal && !s.goalReached)) {
+  for (const session of db.rowsOf('sessions', 'status', 'active').filter(s => s.goal && !s.goalReached)) {
     const now = current(session);
     const p = progress(session, now);
     if (p >= 1) {
@@ -106,7 +106,7 @@ async function watchGoals() {
  * Charges sharing a wallet (a family, a company) count against it together.
  */
 async function watchFunds() {
-  const live = db.data.sessions.filter(s => s.status === 'active' && !s.credit && !s.direct && !s.fundsStopped);
+  const live = db.rowsOf('sessions', 'status', 'active').filter(s => !s.credit && !s.direct && !s.fundsStopped);
   for (const session of live) {
     const walletId = session.corporate ? orgOf(session) : session.familyOwner ?? session.userId;
     const wallet = db.data.wallets[walletId];
@@ -165,13 +165,20 @@ async function runSchedules() {
 }
 
 /**
+ * Charges with a live notice still on a lock screen. Looked for in every
+ * charge once after a start; from then on each joins as its first notice goes.
+ */
+let liveSet = null;
+const liveOpen = () => (liveSet ??= new Set(db.data.sessions.filter(s => s.liveStep !== undefined && !s.liveClosed)));
+
+/**
  * The lock-screen notice of a running charge: at the start, then at every
  * 5% (or 3 minutes when the percentage is unknown), always quietly.
  */
 async function watchLive() {
   if (!feature('liveNotice')) return;
   const stepPct = setting('live.stepPct');
-  for (const session of db.data.sessions.filter(s => s.status === 'active' && s.userId && !s.simulated)) {
+  for (const session of db.rowsOf('sessions', 'status', 'active').filter(s => s.userId && !s.simulated)) {
     const account = db.byId('accounts', session.userId);
     if (!account) continue;
     const now = current(session);
@@ -182,6 +189,7 @@ async function watchLive() {
     if (session.liveStep === step) continue;
     const first = session.liveStep === undefined;
     session.liveStep = step;
+    liveOpen().add(session);
     db.save();
     const left = session.goal && (session.goal.stopKwh || session.goal.stopCost) ? minutesLeft(session, now) : null;
     const title = pct !== null ? `⚡ ${pct}%${left ? ` · ещё ~${left} мин` : ''}` : `⚡ Идёт зарядка${left ? ` · ещё ~${left} мин` : ''}`;
@@ -191,7 +199,10 @@ async function watchLive() {
   }
   // A charge that ended, however it ended, leaves a closing notice in place of the live one —
   // never a stale "62%" stuck on the lock screen.
-  for (const session of db.data.sessions.filter(s => s.status !== 'active' && s.liveStep !== undefined && !s.liveClosed)) {
+  for (const session of [...liveOpen()]) {
+    if (session.status === 'active' && !session.liveClosed) continue;
+    liveOpen().delete(session);
+    if (session.liveClosed) continue;
     session.liveClosed = true;
     db.save();
     const done = session.status === 'completed';

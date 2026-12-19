@@ -63,7 +63,7 @@ async function bootstrap() {
   } else if (!(await verifyPasswordAsync(account, PASSWORD))) {
     Object.assign(account, await hashPasswordAsync(PASSWORD));
     // A new password ends every session the old one opened.
-    db.data.tokens = db.data.tokens.filter(t => t.accountId !== account.id);
+    db.dropTokens(account.id);
     db.save();
     console.log(`[admin] password of ${EMAIL} updated from ADMIN_PASSWORD`);
   }

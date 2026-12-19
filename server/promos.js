@@ -60,7 +60,7 @@ export function promoFor(station, account, at = Date.now(), { voli = true } = {}
     // Voli's own money: only for a driver who has topped up enough (server/rewards.js bonusLock).
     if (p.funder === 'voli' && !voli) return false;
     if (!p.firstOnly) return true;
-    return !db.data.sessions.some(s => s.userId === account?.id && (!p.operatorId || s.operatorId === station.operatorId) && s.status === 'completed');
+    return !(account ? db.rowsOf('sessions', 'userId', account.id) : []).some(s => (!p.operatorId || s.operatorId === station.operatorId) && s.status === 'completed');
   });
   return fits.sort((a, b) => b.percent - a.percent)[0] ?? null;
 }

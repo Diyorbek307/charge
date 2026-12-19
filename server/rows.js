@@ -5,7 +5,7 @@
  * is an array, `db.data.wallets[id]` an object, a record is changed by setting
  * a field. Behind that:
  *
- *   - a list collection is a RowList, an Array whose push/unshift/splice/…
+ *   - a list collection is a plain Array whose own push/unshift/splice/…
  *     note what came and went (filter, map and the like give plain arrays);
  *   - a keyed collection (wallets by owner) is a Proxy over an object;
  *   - every record is a Proxy over the record itself: setting a field anywhere
@@ -17,8 +17,9 @@
  * One blind spot: an object the code made itself and added (`list.unshift(x)`)
  * is kept behind a Proxy, but the code still holds `x`, and setting a field on
  * `x` itself goes around it. Such records are compared with their last saved
- * JSON at every save for a few minutes after they were added (WATCH_MS);
- * db.insert() returns the tracked record, so the code can switch to it.
+ * JSON for a few minutes after they were added (WATCH_MS): every second at
+ * first, less often later; their indexed fields every second. db.insert()
+ * returns the tracked record, so the code can switch to it.
  */
 
 export const RAW = Symbol('voli.raw');
@@ -120,30 +121,28 @@ function setHidden(t, sym, value) {
 }
 
 /**
- * An Array that tells its table what was added and removed. Methods that make
- * new arrays (filter, map, slice, concat) make plain ones.
+ * The methods of a list collection: they tell its table what was added and
+ * removed. They sit on a plain array, not a subclass of Array: V8 moves the
+ * elements of a subclass one by one (unshift on 20 000 rows took 1 ms, on a
+ * million it would take tens), and of a plain array in one copy. Methods that
+ * make new arrays (filter, map, slice, concat) make plain ones.
  */
-export class RowList extends Array {
-  static get [Symbol.species]() {
-    return Array;
-  }
-
+const A = Array.prototype;
+const LIST_METHODS = {
   push(...items) {
     const table = this[TABLE];
     const w = items.map(x => table.wrap(x));
-    for (const x of w) super.push(x);
+    for (const x of w) A.push.call(this, x);
     table.joined(w, 'end');
     return this.length;
-  }
-
+  },
   unshift(...items) {
     const table = this[TABLE];
     const w = items.map(x => table.wrap(x));
-    super.unshift(...w);
+    A.unshift.apply(this, w);
     table.joined(w, 'front');
     return this.length;
-  }
-
+  },
   splice(...args) {
     const table = this[TABLE];
     if (args.length === 0) return [];
@@ -151,55 +150,57 @@ export class RowList extends Array {
     const s = Math.trunc(Number(args[0])) || 0;
     const start = s < 0 ? Math.max(len + s, 0) : Math.min(s, len);
     const w = args.slice(2).map(x => table.wrap(x));
-    const removed = args.length === 1 ? super.splice(start) : super.splice(start, args[1], ...w);
+    const removed = args.length === 1 ? A.splice.call(this, start) : A.splice.call(this, start, args[1], ...w);
     table.left(removed);
     if (w.length) table.joined(w, start === 0 ? 'front' : start + w.length === this.length ? 'end' : 'middle');
     return removed;
-  }
-
+  },
   pop() {
     if (!this.length) return undefined;
-    const x = super.pop();
+    const x = A.pop.call(this);
     this[TABLE].left([x]);
     return x;
-  }
-
+  },
   shift() {
     if (!this.length) return undefined;
-    const x = super.shift();
+    const x = A.shift.call(this);
     this[TABLE].left([x]);
     return x;
-  }
-
+  },
   sort(compare) {
-    super.sort(compare);
+    A.sort.call(this, compare);
     this[TABLE].renumber();
     return this;
-  }
-
+  },
   reverse() {
-    super.reverse();
+    A.reverse.call(this);
     this[TABLE].renumber();
     return this;
-  }
-
+  },
   fill(...args) {
     const before = [...this];
-    super.fill(...args);
+    A.fill.apply(this, args);
     this[TABLE].replace([...this], before);
     return this;
-  }
-
+  },
   copyWithin(...args) {
     const before = [...this];
-    super.copyWithin(...args);
+    A.copyWithin.apply(this, args);
     this[TABLE].replace([...this], before);
     return this;
-  }
+  },
+};
+
+/** A plain array with the list methods, bound to its table. */
+function rowList(table) {
+  const list = [];
+  for (const [name, fn] of Object.entries(LIST_METHODS)) Object.defineProperty(list, name, { value: fn, writable: true, configurable: true });
+  Object.defineProperty(list, TABLE, { value: table });
+  return list;
 }
 
 /** Appends without telling anyone: loading rows that are already stored. */
-const quietPush = (list, x) => Array.prototype.push.call(list, x);
+const quietPush = (list, x) => A.push.call(list, x);
 
 /** A collection kept as an ordered list (accounts, sessions…). */
 export class ListTable {
@@ -210,8 +211,7 @@ export class ListTable {
     this.tracker = tracker;
     this.rid = Symbol(`${name}.rid`);
     this.traps = recordTraps(this);
-    this.list = new RowList();
-    Object.defineProperty(this.list, TABLE, { value: this });
+    this.list = rowList(this);
     this.low = 1;
     this.high = 0;
     this.dirty = new Set();
@@ -219,7 +219,10 @@ export class ListTable {
     this.rewrite = false;
     this.ids = null; // id -> the first record with it
     this.dupes = false;
-    this.indexes = new Map(); // field -> Map(value -> { set, sorted })
+    this.indexes = new Map(); // field -> Map(value -> the record, or an array of them in order)
+    // Records added as plain objects the code may still hold: what they are indexed under.
+    this.followed = new Map(); // raw record -> { t, p, vals, at }
+    this.followOrder = [];
   }
 
   get container() {
@@ -265,8 +268,12 @@ export class ListTable {
     if (inner && x[TABLE] === this && raw[this.rid] === undefined) return x; // ours, coming back
     // Already in the list (the same object twice), or not extendable: a copy of it.
     if (raw[this.rid] !== undefined || !Object.isExtensible(raw)) raw = copyOf(raw);
-    if (!inner || raw !== inner) this.tracker.watch(this, raw);
-    return new Proxy(raw, this.traps);
+    const p = new Proxy(raw, this.traps);
+    if (!inner || raw !== inner) {
+      this.tracker.watch(this, raw, raw, p);
+      this.#follow(raw, p);
+    }
+    return p;
   }
 
   joined(items, where) {
@@ -346,8 +353,87 @@ export class ListTable {
     if (t[this.rid] === undefined) return; // not, or no longer, in the list
     this.dirty.add(t);
     if (freshObj) this.tracker.watch(this, t, freshObj);
-    if (p !== undefined && ((this.ids && p === this.def.id) || this.indexes.has(p))) this.#reindex(t, p, old, proxy);
+    if (p !== undefined && ((this.ids && p === this.def.id) || this.indexes.has(p))) {
+      this.#reindex(t, p, old, proxy);
+      const f = this.followed.get(t);
+      if (f?.vals && Object.hasOwn(f.vals, p)) f.vals[p] = t[p];
+    }
     this.tracker.changed();
+  }
+
+  /** Where a record sits in the list, found by its number (the list is in number order) instead of a scan. */
+  positionOf(x) {
+    const t = isObj(x) ? (x[RAW] ?? x) : null;
+    const rid = t?.[this.rid];
+    if (rid === undefined) return -1;
+    const list = this.list;
+    let lo = 0;
+    let hi = list.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const m = list[mid];
+      const r = isObj(m) ? m[RAW][this.rid] : undefined;
+      if (r === undefined) break; // a hole that is not a record: the slow way
+      if (r === rid) return m[RAW] === t ? mid : list.indexOf(x);
+      if (r < rid) lo = mid + 1;
+      else hi = mid - 1;
+    }
+    return list.indexOf(x);
+  }
+
+  /** The values a record is indexed under, to see later whether code changed them behind the traps. */
+  #indexedValues(t) {
+    if (!this.ids && !this.indexes.size) return null;
+    const vals = {};
+    if (this.ids) vals[this.def.id] = t[this.def.id];
+    for (const f of this.indexes.keys()) vals[f] = t[f];
+    return vals;
+  }
+
+  #follow(t, p) {
+    const f = { t, p, vals: this.#indexedValues(t), at: Date.now() };
+    this.followed.set(t, f);
+    this.followOrder.push(f);
+  }
+
+  /**
+   * Plain objects the code inserted and may still change itself (`session.status
+   * = …` on the object it made): their indexed fields are compared with what the
+   * indexes hold, and moved where they changed. Every second for WATCH_MS (from
+   * server/db.js), and before every lookup for the ones added in the last seconds,
+   * which the code is most likely still changing.
+   */
+  settle(maxAge = Infinity) {
+    const now = Date.now();
+    const order = this.followOrder;
+    let drop = 0;
+    while (drop < order.length && now - order[drop].at > WATCH_MS) {
+      if (this.followed.get(order[drop].t) === order[drop]) this.followed.delete(order[drop].t);
+      drop++;
+    }
+    if (drop) order.splice(0, drop);
+    for (let i = order.length - 1; i >= 0; i--) {
+      const f = order[i];
+      if (now - f.at > maxAge) break;
+      if (!f.vals || f.t[this.rid] === undefined || this.followed.get(f.t) !== f) continue;
+      let moved = false;
+      for (const k in f.vals) {
+        if (f.t[k] === f.vals[k]) continue;
+        this.#reindex(f.t, k, f.vals[k], f.p);
+        f.vals[k] = f.t[k];
+        moved = true;
+      }
+      // Changed behind the traps: saved with the next save, not only when its watch comes round.
+      if (moved) {
+        this.dirty.add(f.t);
+        this.tracker.changed();
+      }
+    }
+  }
+
+  /** A new index: the followed records note what they are indexed under now. */
+  #indexed(field) {
+    for (const f of this.followed.values()) (f.vals ??= {})[field] = f.t[field];
   }
 
   // ── Indexes: by id, and by any field the code asks for (rowsBy). Rebuilt when the list is renumbered. ──
@@ -358,6 +444,7 @@ export class ListTable {
   }
 
   byId(id) {
+    this.settle(5000);
     if (!this.ids) {
       this.ids = new Map();
       for (const p of this.list) {
@@ -367,27 +454,60 @@ export class ListTable {
         if (this.ids.has(k)) this.dupes = true;
         else this.ids.set(k, p);
       }
+      this.#indexed(this.def.id);
     }
     return this.ids.get(id) ?? null;
   }
 
   rowsBy(field, value) {
+    this.settle(5000);
     let ix = this.indexes.get(field);
     if (!ix) {
       ix = new Map();
-      for (const p of this.list) if (isObj(p)) this.#bucket(ix, p[RAW][field]).set.add(p);
+      // The list is in number order: appending keeps every bucket in order too.
+      for (const p of this.list) if (isObj(p)) this.#bucketAdd(ix, p[RAW][field], p, 'end');
       this.indexes.set(field, ix);
+      this.#indexed(field);
     }
     const b = ix.get(value);
-    if (!b) return [];
-    if (!b.sorted) b.sorted = [...b.set].sort((a, c) => a[RAW][this.rid] - c[RAW][this.rid]);
-    return b.sorted.slice();
+    return b === undefined ? [] : Array.isArray(b) ? b.slice() : [b];
   }
 
-  #bucket(ix, value) {
-    let b = ix.get(value);
-    if (!b) ix.set(value, (b = { set: new Set(), sorted: null }));
-    return b;
+  /**
+   * A bucket is the one record with that value, or an array of them in number
+   * order: a million drivers each with one sign-in must not cost a Set apiece.
+   * Records without the field are in no bucket (most sessions have no UZGRID id).
+   */
+  #bucketAdd(ix, value, p, where) {
+    if (value === undefined) return;
+    const b = ix.get(value);
+    if (b === undefined) return void ix.set(value, p);
+    const arr = Array.isArray(b) ? b : [b];
+    if (where === 'front') arr.unshift(p);
+    else if (where === 'end') arr.push(p);
+    else if (!arr.includes(p)) {
+      const rid = p[RAW][this.rid];
+      let lo = 0;
+      let hi = arr.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (arr[mid][RAW][this.rid] < rid) lo = mid + 1;
+        else hi = mid;
+      }
+      arr.splice(lo, 0, p);
+    }
+    if (arr !== b) ix.set(value, arr);
+  }
+
+  #bucketRemove(ix, value, p) {
+    const b = ix.get(value);
+    if (b === undefined) return;
+    if (b === p) return void ix.delete(value);
+    if (!Array.isArray(b)) return;
+    const i = b.indexOf(p);
+    if (i < 0) return;
+    b.splice(i, 1);
+    if (b.length === 1) ix.set(value, b[0]);
   }
 
   #indexAdd(p, t, where) {
@@ -398,11 +518,7 @@ export class ListTable {
         if (where === 'front' || !this.ids.has(k)) this.ids.set(k, p);
       }
     }
-    for (const [field, ix] of this.indexes) {
-      const b = this.#bucket(ix, t[field]);
-      b.set.add(p);
-      b.sorted = null;
-    }
+    for (const [field, ix] of this.indexes) this.#bucketAdd(ix, t[field], p, where);
   }
 
   #indexRemove(p, t) {
@@ -416,13 +532,7 @@ export class ListTable {
         }
       }
     }
-    for (const [field, ix] of this.indexes) {
-      const b = ix.get(t[field]);
-      if (b?.set.delete(p)) {
-        b.sorted = null;
-        if (!b.set.size) ix.delete(t[field]);
-      }
-    }
+    for (const [field, ix] of this.indexes) this.#bucketRemove(ix, t[field], p);
   }
 
   #reindex(t, field, old, proxy) {
@@ -444,15 +554,9 @@ export class ListTable {
       }
     }
     const ix = this.indexes.get(field);
-    if (!ix) return;
-    const from = ix.get(old);
-    if (from?.set.delete(p)) {
-      from.sorted = null;
-      if (!from.set.size) ix.delete(old);
-    }
-    const to = this.#bucket(ix, t[field]);
-    to.set.add(p);
-    to.sorted = null;
+    if (!ix || old === t[field]) return;
+    this.#bucketRemove(ix, old, p);
+    this.#bucketAdd(ix, t[field], p, 'sorted');
   }
 
   /** The rows to save, for the changed records; the deleted numbers. */

@@ -98,7 +98,7 @@ export function referralFor(account) {
   const grants = db.data.bonuses?.[account.id]?.grants ?? [];
   const friends = links.map(([id, l]) => {
     const f = db.byId('accounts', id);
-    const charges = db.data.sessions.filter(s => s.userId === id && s.status === 'completed' && s.cost > 0);
+    const charges = db.rowsOf('sessions', 'userId', id).filter(s => s.status === 'completed' && s.cost > 0);
     const earned = grants.filter(g => g.kind === `ref-invite-${id}` || (g.kind.startsWith('ref-') && charges.some(s => g.kind === `ref-${s.id}`))).reduce((n, g) => n + g.amount, 0);
     return { name: shown(f?.name), since: l.at, charges: charges.length, earned, active: Date.now() - Date.parse(l.at) <= setting('referral.months') * MONTH };
   });

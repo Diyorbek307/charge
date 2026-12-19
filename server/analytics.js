@@ -646,14 +646,15 @@ export function adminUsers() {
 }
 
 export function setUserStatus(id, status) {
-  if (status === 'blocked') db.data.tokens = db.data.tokens.filter(t => t.accountId !== id);
+  if (status === 'blocked') db.dropTokens(id);
   const customer = (db.data.customers ?? []).find(c => c.id === id);
   if (customer) {
     customer.status = status;
     db.save();
     return customer;
   }
-  const account = db.data.accounts.find(a => a.id === id && a.portal === 'driver');
+  const found = db.byId('accounts', id);
+  const account = found?.portal === 'driver' ? found : null;
   if (!account) return null;
   account.blocked = status === 'blocked';
   db.save();
@@ -662,7 +663,7 @@ export function setUserStatus(id, status) {
 
 /** A blocked driver is signed out everywhere and cannot sign in again. */
 export function isBlocked(accountId) {
-  if (db.data.accounts.find(a => a.id === accountId)?.blocked) return true;
+  if (db.byId('accounts', accountId)?.blocked) return true;
   return (db.data.customers ?? []).some(c => c.id === accountId && c.status === 'blocked');
 }
 

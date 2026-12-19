@@ -94,7 +94,7 @@ const systemText = () => {
 function driverFacts(userId) {
   const acc = db.byId('accounts', userId);
   const wallet = db.data.wallets?.[userId];
-  const sessions = db.data.sessions.filter(s => s.userId === userId).sort((a, b) => b.start.localeCompare(a.start)).slice(0, 5);
+  const sessions = db.rowsOf('sessions', 'userId', userId).sort((a, b) => b.start.localeCompare(a.start)).slice(0, 5);
   const when = iso => new Date(iso).toLocaleString('ru-RU', { timeZone: 'Asia/Tashkent', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const lines = [
     `Имя: ${acc?.name ?? 'неизвестно'}`,

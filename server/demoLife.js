@@ -59,7 +59,7 @@ function fillGap() {
 }
 
 function finishDue(now) {
-  for (const s of db.data.sessions.filter(x => x.status === 'active' && x.source === 'demo')) {
+  for (const s of db.rowsOf('sessions', 'status', 'active').filter(x => x.source === 'demo')) {
     // Sessions from before the simulation existed get a planned end now.
     if (!s.plannedEnd) s.plannedEnd = new Date(Date.parse(s.start) + 60 * 60_000).toISOString();
     if (Date.parse(s.plannedEnd) <= now) completeSession(s, SYSTEM, { simulated: true });
@@ -69,11 +69,11 @@ function finishDue(now) {
 function startSome(r) {
   const stations = eligible();
   const connectors = stations.flatMap(st => st.connectors.map(c => ({ st, c })));
-  const busy = db.data.sessions.filter(x => x.status === 'active' && x.source === 'demo').length;
+  const busy = db.rowsOf('sessions', 'status', 'active').filter(x => x.source === 'demo').length;
   // Target occupancy follows the daily rhythm: ~4% at night, ~18% at the evening peak.
   const target = Math.round(connectors.length * 0.12 * HOUR_WEIGHT[hourNow()]);
   let need = Math.min(3, target - busy);
-  const charging = new Set(db.data.sessions.filter(x => x.status === 'active').map(x => x.userId));
+  const charging = new Set(db.rowsOf('sessions', 'status', 'active').map(x => x.userId));
   const drivers = (db.data.customers ?? []).filter(c => c.status === 'active' && !c.fleet && !charging.has(c.id));
   for (let attempt = 0; need > 0 && attempt < 12 && drivers.length; attempt++) {
     const free = connectors.filter(({ c }) => c.status === 'available');

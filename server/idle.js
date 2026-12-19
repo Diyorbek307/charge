@@ -46,7 +46,7 @@ export function settleIdle(stationId, connectorId) {
   // Only the last charge on this connector (new ones come first). An older one
   // whose "cable out" never arrived is not billed later: someone has charged
   // there since, so its cable was out long ago.
-  const session = db.data.sessions.find(s => s.stationId === stationId && s.connectorId === connectorId);
+  const session = db.rowsOf('sessions', 'stationId', stationId).find(s => s.connectorId === connectorId);
   if (!session || session.status !== 'completed' || session.idle || !session.end || now - Date.parse(session.end) >= WINDOW_MS) return;
   const minutes = (now - Date.parse(session.end)) / 60000;
   const { billed, fee } = idleFeeFor(minutes, rules());

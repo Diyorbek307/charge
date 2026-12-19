@@ -47,8 +47,10 @@ const providerOn = name => (name === 'google' ? !!GOOGLE_WEB : !!APPLE_WEB);
 
 const clientKey = req => req.ip || req.socket?.remoteAddress || 'unknown';
 const drivers = () => db.data.accounts.filter(a => a.portal === 'driver');
-const byPhone = phone => drivers().find(a => a.login === phone || a.phone === phone);
-const byEmail = email => drivers().find(a => a.login === email || a.email === email);
+// From the indexes by login, phone and email: never every driver for one sign-in.
+const driverWith = (field, value) => (value ? (db.rowsOf('accounts', field, value).find(a => a.portal === 'driver') ?? null) : null);
+const byPhone = phone => driverWith('login', phone) ?? driverWith('phone', phone);
+const byEmail = email => driverWith('login', email) ?? driverWith('email', email);
 
 // ---------------------------------------------------------------------------
 // ID tokens from Google and Apple: RS256 JWTs checked against their keys.

@@ -13,7 +13,7 @@ const recent = (list, days) => list.filter(x => Date.now() - Date.parse(x.start 
 const sum = (list, k) => list.reduce((n, x) => n + (x[k] ?? 0), 0);
 
 function driverProfile(a) {
-  const sessions = db.data.sessions.filter(s => s.userId === a.id).sort((x, y) => y.start.localeCompare(x.start));
+  const sessions = db.rowsOf('sessions', 'userId', a.id).sort((x, y) => y.start.localeCompare(x.start));
   const done = sessions.filter(s => s.status === 'completed');
   const month = recent(done, 30);
   const failed = recent(sessions.filter(s => s.status === 'failed'), 30);

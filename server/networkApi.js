@@ -172,7 +172,7 @@ networkApi.put('/stations/:ref', networkAuth, (req, res) => {
     c.type = spec.type;
     c.power = Number(spec.power);
     c.price = Math.round(Number(spec.price));
-    const busy = db.data.sessions.some(s => s.status === 'active' && s.stationId === st.id && s.connectorId === c.id);
+    const busy = db.rowsOf('sessions', 'status', 'active').some(s => s.stationId === st.id && s.connectorId === c.id);
     if (spec.status && !(busy && spec.status === 'available')) c.status = spec.status;
   }
   st.totalPower = Math.max(...st.connectors.map(c => c.power));
@@ -189,7 +189,7 @@ networkApi.patch('/stations/:ref/connectors/:cref', networkAuth, (req, res) => {
   if (!c) return res.status(404).json({ error: 'Станция или разъём не найдены' });
   const status = req.body?.status;
   if (!STATUSES.includes(status)) return res.status(400).json({ error: `status — один из: ${STATUSES.join(', ')}` });
-  const busy = db.data.sessions.some(s => s.status === 'active' && s.stationId === st.id && s.connectorId === c.id);
+  const busy = db.rowsOf('sessions', 'status', 'active').some(s => s.stationId === st.id && s.connectorId === c.id);
   if (c.status !== status && !(busy && status === 'available')) {
     c.status = status;
     db.save();
@@ -211,7 +211,7 @@ networkApi.post('/sessions/:ref', networkAuth, (req, res) => {
   const op = req.operator;
   const r = ref(req.params.ref);
   const b = req.body ?? {};
-  let session = db.data.sessions.find(s => s.networkRef === r && s.networkOperatorId === op.id);
+  let session = db.rowsOf('sessions', 'networkRef', r).find(s => s.networkOperatorId === op.id);
 
   if (b.event === 'started') {
     if (session) return res.json({ id: session.id, status: session.status });
@@ -221,7 +221,7 @@ networkApi.post('/sessions/:ref', networkAuth, (req, res) => {
     if (!account || account.portal !== 'driver') return res.status(404).json({ error: 'Водитель не найден (driverId)' });
     if (!c) return res.status(404).json({ error: 'Станция или разъём не найдены (station, connector)' });
     // The network may already have marked the connector busy — for this very charge.
-    if (c.status === 'occupied' && !db.data.sessions.some(s => s.status === 'active' && s.stationId === st.id && s.connectorId === c.id)) c.status = 'available';
+    if (c.status === 'occupied' && !db.rowsOf('sessions', 'status', 'active').some(s => s.stationId === st.id && s.connectorId === c.id)) c.status = 'available';
     const out = beginSession(account, st.id, c.id, { source: 'network' });
     if (out.error) return res.status(out.status).json({ error: out.error });
     out.session.networkRef = r;

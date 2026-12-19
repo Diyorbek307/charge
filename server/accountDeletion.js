@@ -18,7 +18,7 @@ const DELETED = 'Удалённый пользователь';
 
 export function blockers(account) {
   const id = account.id;
-  if (db.data.sessions.some(s => s.userId === id && s.status === 'active')) return 'Сначала завершите зарядку';
+  if (db.rowsOf('sessions', 'userId', id).some(s => s.status === 'active')) return 'Сначала завершите зарядку';
   if (creditFor(id).debt > 0) return 'Сначала оплатите зарядки в долг — Профиль → Зарядка в долг';
   const balance = db.data.wallets?.[id]?.balance ?? 0;
   if (balance > 0) return `На кошельке ${balance.toLocaleString('ru-RU')} сум. Напишите в поддержку — вернём деньги и удалим аккаунт`;

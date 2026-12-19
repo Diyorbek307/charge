@@ -44,7 +44,7 @@ export function stationForecast(station) {
   const t = typicalMinutes();
   const connectors = station.connectors.map(c => {
     if (c.status !== 'occupied') return { id: c.id, status: c.status, freeInMin: c.status === 'available' ? 0 : null };
-    const s = db.data.sessions.find(x => x.status === 'active' && x.stationId === station.id && x.connectorId === c.id);
+    const s = db.rowsOf('sessions', 'status', 'active').find(x => x.stationId === station.id && x.connectorId === c.id);
     if (!s) return { id: c.id, status: c.status, freeInMin: null };
     const typicalLen = (c.power ?? 50) >= 50 ? t.dc : t.ac;
     const planned = s.plannedEnd ? Date.parse(s.plannedEnd) : Date.parse(s.start) + typicalLen * 60_000;
@@ -70,7 +70,7 @@ export function stationForecast(station) {
  */
 function startsPerHour(station, hour) {
   const since = now() - 42 * DAY;
-  const n = db.data.sessions.filter(s => s.stationId === station.id && Date.parse(s.start) >= since && new Date(Date.parse(s.start) + 5 * 3600_000).getUTCHours() === hour).length;
+  const n = db.rowsOf('sessions', 'stationId', station.id).filter(s => Date.parse(s.start) >= since && new Date(Date.parse(s.start) + 5 * 3600_000).getUTCHours() === hour).length;
   return n / 42 / Math.max(1, station.connectors.length);
 }
 
@@ -136,7 +136,7 @@ export function addReport(account, station, { kind, value, note }) {
     ts: new Date().toISOString(),
     confirms: [],
     // Charged here within a day: the report comes from someone who was there.
-    verified: db.data.sessions.some(s => s.userId === account.id && s.stationId === station.id && now() - Date.parse(s.start) < DAY),
+    verified: db.rowsOf('sessions', 'userId', account.id).some(s => s.stationId === station.id && now() - Date.parse(s.start) < DAY),
   };
   reports().unshift(report);
   if (reports().length > 3000) reports().length = 3000;
@@ -201,12 +201,14 @@ export function addPoints(userId, delta, reason) {
   const b = balances();
   b[userId] = (b[userId] ?? 0) + delta;
   ledger().unshift({ id: id('PT'), userId, delta, reason, ts: new Date().toISOString() });
-  // History older than a year goes once the list is long; the balance stays.
-  if (ledger().length > 50_000) db.data.points = ledger().filter(p => now() - Date.parse(p.ts) < HISTORY_MS);
+  // History older than a year goes once the list is long; the balance stays. The
+  // oldest lines are last: taken off the end, never the whole list filtered again.
+  const list = ledger();
+  while (list.length > 50_000 && now() - Date.parse(list[list.length - 1]?.ts) >= HISTORY_MS) list.pop();
 }
 
 export function loyaltyFor(userId) {
-  const mine = ledger().filter(p => p.userId === userId);
+  const mine = db.rowsOf('points', 'userId', userId);
   const balance = balances()[userId] ?? 0;
   const earned90 = mine.filter(p => p.delta > 0 && now() - Date.parse(p.ts) < 90 * DAY).reduce((n, p) => n + p.delta, 0);
   const tier = earned90 >= 1000 ? 'gold' : earned90 >= 300 ? 'silver' : 'start';
@@ -292,13 +294,14 @@ const families = () => (db.data.families ??= []);
 
 export function familySpend(ownerId, memberId) {
   const from = tkMonthStart();
-  return db.data.sessions
-    .filter(s => s.familyOwner === ownerId && s.userId === memberId && s.status === 'completed' && Date.parse(s.start) >= from)
+  return db
+    .rowsOf('sessions', 'userId', memberId)
+    .filter(s => s.familyOwner === ownerId && s.status === 'completed' && Date.parse(s.start) >= from)
     .reduce((n, s) => n + s.cost, 0);
 }
 
 export function inviteFamily(owner, { phone, limit }) {
-  const member = db.data.accounts.find(a => a.portal === 'driver' && a.login === phone);
+  const member = db.accountByLogin('driver', phone);
   if (!member) return { error: 'Водитель с таким номером не зарегистрирован', status: 404 };
   if (member.id === owner.id) return { error: 'Нельзя пригласить себя', status: 409 };
   const lim = Math.round(Number(limit));
@@ -438,7 +441,7 @@ export function hostEarnings(userId) {
   const opId = `host-${userId}`;
   const stations = db.data.stations.filter(s => s.operatorId === opId);
   const ids = new Set(stations.map(s => s.id));
-  const done = db.data.sessions.filter(s => ids.has(s.stationId) && s.status === 'completed');
+  const done = [...ids].flatMap(id => db.rowsOf('sessions', 'stationId', id)).filter(s => s.status === 'completed');
   const gross = done.reduce((n, s) => n + s.cost, 0);
   const net = done.reduce((n, s) => n + Math.round(s.cost * (1 - (s.commissionRate ?? HOST_COMMISSION) / 100)), 0);
   return { stations, sessions: done.length, energy: Math.round(done.reduce((n, s) => n + s.energy, 0)), gross, net };

@@ -11,7 +11,10 @@ import { deleteAccount, blockers } from './accountDeletion.js';
  * to the audit log under the admin's name.
  */
 
-const account = id => db.data.accounts.find(a => a.id === id && a.portal !== 'admin') ?? null;
+const account = id => {
+  const a = db.byId('accounts', id);
+  return a && a.portal !== 'admin' ? a : null;
+};
 const audit = (req, type, message, a) => emit({ type, portal: 'admin', actor: req.account.name, message, entity: a.id, payload: { userId: a.id } });
 
 /**
@@ -22,7 +25,7 @@ const audit = (req, type, message, a) => emit({ type, portal: 'admin', actor: re
 api.post('/admin/accounts/:id/reset-password', requireAuth('admin'), async (req, res) => {
   const a = account(req.params.id);
   if (!a) return res.status(404).json({ error: 'Аккаунт не найден' });
-  db.data.tokens = db.data.tokens.filter(t => t.accountId !== a.id);
+  db.dropTokens(a.id);
   let temporary = null;
   if (a.portal === 'driver') {
     Object.assign(a, { salt: crypto.randomBytes(16).toString('hex'), hash: crypto.randomBytes(32).toString('hex'), noPassword: true });

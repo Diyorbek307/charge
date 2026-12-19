@@ -75,7 +75,7 @@ api.post('/admin/companies', requireAuth('admin'), async (req, res) => {
   if (inn && inn.length !== 9) return res.status(400).json({ error: 'ИНН — 9 цифр' });
   if (managerName.length < 2) return res.status(400).json({ error: 'Укажите имя менеджера' });
   if (!EMAIL.test(email)) return res.status(400).json({ error: 'Почта менеджера — например, fleet@company.uz' });
-  if (db.data.accounts.some(a => a.portal === 'business' && a.login === email)) return res.status(409).json({ error: 'Кабинет с этой почтой уже есть' });
+  if (db.accountByLogin('business', email)) return res.status(409).json({ error: 'Кабинет с этой почтой уже есть' });
   if (inn && companies().some(c => c.inn === inn)) return res.status(409).json({ error: 'Компания с этим ИНН уже есть' });
 
   const company = { id: `biz-${crypto.randomBytes(4).toString('hex')}`, name, inn, createdAt: new Date().toISOString(), createdBy: req.account.name };
@@ -100,7 +100,7 @@ api.post('/admin/companies/:id/invite', requireAuth('admin'), async (req, res) =
   if (!account) return res.status(404).json({ error: 'У компании нет менеджера' });
   const link = newInvite(account);
   // A new link also ends every session of that account: the old password no longer matters.
-  db.data.tokens = db.data.tokens.filter(t => t.accountId !== account.id);
+  db.dropTokens(account.id);
   db.save();
   const mail = await sendInvite(account, company, link);
   emit({ type: 'company.invite', portal: 'admin', actor: req.account.name, message: `Новая ссылка для входа: ${company.name} · ${account.login}`, entity: company.id, payload: { orgId: company.id } });
@@ -142,7 +142,7 @@ api.post('/auth/invite/:token', async (req, res) => {
   if (!/[A-Za-zА-Яа-я]/.test(password) || !/\d/.test(password)) return res.status(400).json({ error: 'В пароле нужны буквы и цифры' });
   Object.assign(account, await hashPasswordAsync(password), { noPassword: false });
   delete account.invite;
-  db.data.tokens = db.data.tokens.filter(t => t.accountId !== account.id);
+  db.dropTokens(account.id);
   db.save();
   res.json({ ok: true, login: account.login });
 });

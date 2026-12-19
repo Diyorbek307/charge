@@ -150,3 +150,34 @@ test('the oldest jsonb format is read and moved into the tables too', async () =
   assert.equal(now.doc.__store, 2);
   assert.equal(now.wallet?.balance, 555_555);
 });
+
+test('an old-format document beside filled tables is not moved over them', async () => {
+  // An older server, still running during a deploy, saved its whole document after the move.
+  const { PGlite } = await import('@electric-sql/pglite');
+  const zlib = await import('node:zlib');
+  const { PostgresStore, readWholeState } = await import('../server/store.js');
+  const store = new PostgresStore(DATABASE_URL);
+  const state = await readWholeState(store);
+  await store.close();
+  let pg = new PGlite(dataDir);
+  const before = (await pg.query('SELECT gz FROM onecharge_doc WHERE id = 1')).rows[0].gz;
+  await pg.query('UPDATE onecharge_doc SET gz = $1 WHERE id = 1', [zlib.gzipSync(JSON.stringify(state))]);
+  await pg.close();
+
+  const child = spawn(process.execPath, ['server.js'], {
+    env: { ...process.env, DEMO_SIMULATION: 'false', PORT: String(5900 + Math.floor(Math.random() * 90)), DATABASE_URL, DATA_DIR: '' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let log = '';
+  child.stdout.on('data', d => (log += d));
+  child.stderr.on('data', d => (log += d));
+  const code = await new Promise(r => child.once('exit', r));
+  assert.notEqual(code, 0, 'the server started over a second move');
+  assert.match(log, /Nothing done/);
+
+  pg = new PGlite(dataDir);
+  const rows = (await pg.query('SELECT count(*)::int AS n FROM onecharge_accounts')).rows[0].n;
+  await pg.query('UPDATE onecharge_doc SET gz = $1 WHERE id = 1', [before]);
+  await pg.close();
+  assert.ok(rows > 0, 'the rows were touched');
+});

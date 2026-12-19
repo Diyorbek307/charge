@@ -130,9 +130,8 @@ const connectorByIndex = (station, n) => station.connectors[Number(n) - 1] ?? nu
 const indexOfConnector = (station, id) => station.connectors.findIndex(c => c.id === id) + 1;
 
 const activeByTransaction = (stationId, transactionId) =>
-  db.data.sessions.find(
+  db.rowsOf('sessions', 'status', 'active').find(
     s =>
-      s.status === 'active' &&
       s.source === 'ocpp' &&
       s.stationId === stationId &&
       s.ocppTransactionId === transactionId,
@@ -281,8 +280,8 @@ const handlers = {
     if (!next) throw ocppError('PropertyConstraintViolation', `Unknown status ${p.status}`);
 
     // A running session keeps its connector until StopTransaction settles it.
-    const running = db.data.sessions.some(
-      s => s.status === 'active' && s.stationId === station.id && s.connectorId === connector.id,
+    const running = db.rowsOf('sessions', 'status', 'active').some(
+      s => s.stationId === station.id && s.connectorId === connector.id,
     );
     if (!(running && next === 'available')) setConnectorStatus(station, connector, next);
     if (p.status === 'Faulted' && p.errorCode && p.errorCode !== 'NoError') {

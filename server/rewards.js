@@ -24,7 +24,7 @@ const store = () => (db.data.bonuses ??= {});
 const ledger = () => (db.data.bonusLedger ??= []);
 const nowIso = () => new Date().toISOString();
 
-const done = account => db.data.sessions.filter(s => s.userId === account.id && s.status === 'completed');
+const done = account => db.rowsOf('sessions', 'userId', account.id).filter(s => s.status === 'completed');
 const cityOf = s => db.byId('stations', s.stationId)?.city ?? null;
 
 /** What can be earned, and how far along the driver is. */
@@ -50,10 +50,19 @@ export function bonusFor(userId) {
   return { balance: open.reduce((n, g) => n + g.left, 0), nextExpiry: open[0]?.expiresAt ?? null, nextExpiryAmount: open[0]?.left ?? 0 };
 }
 
-/** Granted this calendar month across everyone, for the budget cap. */
+/**
+ * Granted this calendar month across everyone, for the budget cap. Every grant
+ * is in the ledger, newest first: read back to the month's start, not through
+ * every driver's bonuses.
+ */
 const monthSpend = () => {
   const month = nowIso().slice(0, 7);
-  return Object.values(store()).flatMap(b => b.grants).filter(g => g.at.startsWith(month)).reduce((n, g) => n + g.amount, 0);
+  let n = 0;
+  for (const l of ledger()) {
+    if (l.ts < month) break;
+    if (l.type === 'grant' && l.ts.startsWith(month)) n += l.amount;
+  }
+  return n;
 };
 
 /**
@@ -147,9 +156,9 @@ export function setPrizeStatus(id, status, actor) {
   return { prize: p };
 }
 
-const hasTopUp = userId => (db.data.payments ?? []).some(o => o.userId === userId && o.status === 'paid');
+const hasTopUp = userId => db.rowsOf('payments', 'userId', userId).some(o => o.status === 'paid');
 /** Real money the driver has put into their own wallet (paid top-ups, not a company's or a family's). */
-export const toppedUpTotal = userId => (db.data.payments ?? []).filter(o => o.userId === userId && o.walletId === userId && o.status === 'paid').reduce((n, o) => n + (Number(o.amount) || 0), 0);
+export const toppedUpTotal = userId => db.rowsOf('payments', 'userId', userId).filter(o => o.walletId === userId && o.status === 'paid').reduce((n, o) => n + (Number(o.amount) || 0), 0);
 /**
  * Voli's bonus and Voli-paid promotions open once the driver has topped up
  * this much in total (Admin → «Управление платформой»), so a new account cannot
