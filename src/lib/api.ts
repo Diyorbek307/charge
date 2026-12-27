@@ -215,7 +215,7 @@ export interface OcpiPartner {
 /** UZGRID Vendor API hub (server/uzgrid.js): on when UZGRID_API_KEY is set in Render. */
 /** The last charge start through UZGRID, with the ids its support asks for. */
 export interface UzgridStart { at: string; where: string; result: 'sent' | 'accepted' | 'rejected' | 'started' | 'refused'; code: string | null; detail: string | null; commandId: string | null; requestId: string | null }
-export interface UzgridStatus { enabled: boolean; sandbox: boolean; base: string; stations: number; lastSync: string | null; error: string | null; lastStart: UzgridStart | null }
+export interface UzgridStatus { enabled: boolean; sandbox: boolean; base: string; stations: number; connectors: number; priced: number; open: boolean; testers: number; lastSync: string | null; error: string | null; lastStart: UzgridStart | null }
 export interface OcpiOverview { partners: OcpiPartner[]; version: string; ourVersionsUrl: string; party: { country_code: string; party_id: string } }
 /** What a driver wants from a charge; the server stops it there. */
 export type ChargeGoal = { kind: 'percent'; value: number; fromPct?: number } | { kind: 'sum'; value: number } | { kind: 'km'; value: number };
@@ -1054,6 +1054,7 @@ export const apiClient = {
   connectOcpi: (portal: Portal, versionsUrl: string, token: string) => post<{ partner: OcpiPartner; synced: number }>('/admin/ocpi', { versionsUrl, token }, portal),
   uzgrid: (portal: Portal) => request<UzgridStatus>('/admin/uzgrid', { portal }),
   syncUzgrid: (portal: Portal) => post<UzgridStatus & { stations: number }>('/admin/uzgrid/sync', undefined, portal),
+  openUzgrid: (open: boolean, portal: Portal) => post<UzgridStatus>('/admin/uzgrid/open', { open }, portal),
   syncOcpi: (portal: Portal, id: string) => post<{ stations: number; partner: OcpiPartner }>('/admin/ocpi/' + encodeURIComponent(id) + '/sync', undefined, portal),
   adminCredit: (portal: Portal) => request<CreditOverview>('/admin/credit', { portal }),
   updateCredit: (portal: Portal, userId: string, body: { status?: 'active' | 'paused'; limit?: number }) => post<CreditOverview>(`/admin/credit/${userId}`, body, portal),

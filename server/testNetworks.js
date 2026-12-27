@@ -10,6 +10,7 @@ import { normalizePhone } from './sms.js';
  * A network is a test one when its operator says so (`test: true`); with no
  * word from the admin, the UZGRID network counts as one while Voli talks to the
  * UZGRID sandbox, and an OCPI partner whose name says demo, test or sandbox.
+ * UZGRID production starts as `test: true` and is opened by the admin (server/uzgrid.js).
  */
 
 // The same default as server/uzgrid.js: until UZGRID_API_URL names production, it is the sandbox.
@@ -31,10 +32,13 @@ const key = value => {
   return normalizePhone(s) ?? s.toLowerCase();
 };
 
+const testers = () => new Set(String(process.env.TEST_LOGINS ?? '').split(',').map(key).filter(Boolean));
+export const testerCount = () => testers().size;
+
 /** The admin and the testers see test networks; nobody else. */
 export function seesTestNetworks(account) {
   if (!account) return false;
   if (account.portal === 'admin') return true;
-  const list = new Set(String(process.env.TEST_LOGINS ?? '').split(',').map(key).filter(Boolean));
+  const list = testers();
   return [account.login, account.phone, account.email].some(v => v && list.has(key(v)));
 }

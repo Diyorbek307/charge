@@ -3,6 +3,7 @@ import { DEFAULT_COMMISSION } from './commission.js';
 import { db } from './db.js';
 import { api, beginSession, clearPendingStart, completeSession, meterSession, emit, setRoaming, requireAuth } from './api.js';
 import { STANDARD, STATUS } from './ocpi.js';
+import { testerCount, testNetwork } from './testNetworks.js';
 
 /**
  * UZGRID Vendor API v1 — the hub that brings networks such as Pulse into Voli.
@@ -20,12 +21,14 @@ import { STANDARD, STATUS } from './ocpi.js';
  * Settings (Render → Environment):
  *   UZGRID_API_KEY  the key from the UZGRID cabinet, "API kalitlari" (uzk_live_…).
  *   UZGRID_API_URL  https://api-sandbox.uzgrid.uz/api/v1 by default;
- *                   https://api.uzgrid.uz/api/v1 once UZGRID opens production.
+ *                   https://api.uzgrid.uz/api/v1 once UZGRID opens production
+ *                   (testers only until the admin opens it: enterEnvironment below).
  * Without a key the module stays off and the rest of Voli is unaffected.
  */
 
 const KEY = String(process.env.UZGRID_API_KEY ?? '').trim();
-const BASE = String(process.env.UZGRID_API_URL ?? 'https://api-sandbox.uzgrid.uz/api/v1').trim().replace(/\/+$/, '');
+const SANDBOX_URL = 'https://api-sandbox.uzgrid.uz/api/v1';
+const BASE = String(process.env.UZGRID_API_URL ?? SANDBOX_URL).trim().replace(/\/+$/, '');
 const SANDBOX = /sandbox/.test(BASE);
 const NAME = 'UZGRID';
 const POLL_MS = Number(process.env.UZGRID_POLL_MS) || 4000;
@@ -136,6 +139,37 @@ function operatorRecord() {
   return op;
 }
 
+/**
+ * The sandbox and production are two different UZGRIDs: another journal,
+ * other tokens, other stations. When UZGRID_API_URL names another one than
+ * last time, what belonged to the old one is let go: the event cursor and the
+ * registered tokens (the new one knows neither), and its stations, which leave
+ * every screen but stay for the history of charges. Production then shows to
+ * testers only (TEST_LOGINS) until the admin opens it to drivers.
+ */
+function enterEnvironment() {
+  const st = state();
+  if (st.base === BASE) return;
+  // Before the address was kept, only the sandbox had been used.
+  const changed = (st.base ?? SANDBOX_URL) !== BASE;
+  st.base = BASE;
+  if (changed) {
+    for (const station of db.data.stations) {
+      if (!station.uzgrid) continue;
+      station.uzgrid.past = true;
+      station.connectors.forEach(c => (c.status = 'unavailable'));
+    }
+    // A charge left open there gets no more events from us: it is closed at its last meter reading (see poll).
+    for (const s of db.rowsOf('sessions', 'status', 'active')) if (s.source === 'uzgrid') s.uzgridStoppedAt ??= now();
+    Object.assign(st, { cursor: null, tokens: [], lastSync: null, lastStart: null, error: null });
+    const op = operatorRecord();
+    if (SANDBOX) delete op.test;
+    else op.test = true;
+    console.log(`[uzgrid] another environment than last time: ${BASE}`);
+  }
+  db.save();
+}
+
 const tariffCache = new Map(); // tariff_id -> price per kWh in sum
 
 async function priceOf(tariffId) {
@@ -203,6 +237,7 @@ async function upsertStation(s) {
     station.address = String(s.location?.address ?? station.address).slice(0, 120);
     station.geoLat = lat;
     station.geoLng = lng;
+    delete station.uzgrid.past;
   }
 
   let nextC = Math.max(0, ...db.data.stations.flatMap(st => st.connectors.map(c => Number(c.id.slice(1)) || 0))) + 1;
@@ -231,6 +266,9 @@ async function upsertStation(s) {
   return station;
 }
 
+/** The hub's stations of the environment in use. */
+const currentStations = op => (op ? db.data.stations.filter(x => x.operatorId === op.id && !x.uzgrid?.past) : []);
+
 let syncing = null;
 /** Pulls every station of the network with its prices. */
 export function syncStations() {
@@ -252,8 +290,9 @@ export function syncStations() {
       // Gone from UZGRID (or its location hidden): off the map for now.
       for (const station of db.data.stations) if (station.uzgrid && !listed.has(station.id)) station.connectors.forEach(c => (c.status = 'unavailable'));
       const op = operatorRecord();
-      op.stations = db.data.stations.filter(x => x.operatorId === op.id).length;
-      op.evse = db.data.stations.filter(x => x.operatorId === op.id).reduce((k, x) => k + x.connectors.length, 0);
+      const ours = currentStations(op);
+      op.stations = ours.length;
+      op.evse = ours.reduce((k, x) => k + x.connectors.length, 0);
       st.lastSync = now();
       st.error = null;
       db.save();
@@ -547,6 +586,7 @@ function scheduleSync(ms) {
 export async function startUzgrid() {
   if (!KEY) return;
   await db.ready;
+  enterEnvironment();
   console.log(`[uzgrid] connected to ${BASE}${SANDBOX ? ' (sandbox)' : ''}`);
   await syncStations();
   setInterval(() => syncStations().catch(() => {}), SYNC_MS).unref();
@@ -563,11 +603,19 @@ setRoaming({ source: 'uzgrid', isRoaming: station => !!(KEY && station?.uzgrid),
 export function uzgridStatus() {
   const st = state();
   const op = db.data.operators.find(o => o.uzgrid);
+  const ours = currentStations(op);
+  const connectors = ours.flatMap(x => x.connectors);
   return {
     enabled: !!KEY,
     sandbox: SANDBOX,
     base: BASE,
-    stations: op ? db.data.stations.filter(x => x.operatorId === op.id).length : 0,
+    stations: ours.length,
+    connectors: connectors.length,
+    // Without a tariff of ours UZGRID refuses every start: the first thing to look at in a new environment.
+    priced: connectors.filter(c => c.uzgrid?.tariffId && !c.uzgrid.noPrice).length,
+    // Whether drivers see the stations, or only the testers.
+    open: !!op && !testNetwork(op),
+    testers: testerCount(),
     lastSync: st.lastSync,
     error: st.error,
     lastStart: st.lastStart ?? null,
@@ -580,4 +628,23 @@ api.post('/admin/uzgrid/sync', requireAuth('admin'), async (_req, res) => {
   const r = await syncStations();
   if (r.error) return res.status(r.status ?? 400).json({ error: r.error });
   res.json({ ...r, ...uzgridStatus() });
+});
+
+/** Shows the hub's stations to every driver, or back to the testers only. The sandbox is never shown. */
+api.post('/admin/uzgrid/open', requireAuth('admin'), (req, res) => {
+  const open = req.body?.open === true;
+  if (!KEY) return res.status(409).json({ error: 'UZGRID не подключён: в Render нет UZGRID_API_KEY' });
+  if (open && SANDBOX) return res.status(409).json({ error: 'Это тестовая среда UZGRID — водителям её станции не показываются' });
+  const op = operatorRecord();
+  op.test = !open;
+  db.save();
+  emit({
+    type: 'uzgrid.open',
+    portal: 'admin',
+    actor: req.account.name,
+    message: open ? 'Станции UZGRID открыты всем водителям' : 'Станции UZGRID видят только тестировщики',
+    entity: op.id,
+    payload: { open },
+  });
+  res.json(uzgridStatus());
 });

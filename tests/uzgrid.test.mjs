@@ -147,7 +147,7 @@ before(async () => {
   await new Promise(r => (hubServer = hubApp().listen(HUB_PORT, r)));
   dataDir = mkdtempSync(join(tmpdir(), 'oc-uzgrid-'));
   server = spawn(process.execPath, ['server.js'], {
-    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, DEMO_SIMULATION: 'false', DATABASE_URL: '', PUBLIC_URL: '', UZGRID_API_KEY: KEY, UZGRID_API_URL: `http://127.0.0.1:${HUB_PORT}/api/v1`, UZGRID_POLL_MS: '150' },
+    env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, DEMO_SIMULATION: 'false', DATABASE_URL: '', PUBLIC_URL: '', UZGRID_API_KEY: KEY, TEST_LOGINS: '+998901234567', UZGRID_API_URL: `http://127.0.0.1:${HUB_PORT}/api/v1`, UZGRID_POLL_MS: '150' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   for (let i = 0; i < 300; i++) {

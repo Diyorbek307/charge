@@ -5012,5 +5012,19 @@
 "Мало денег на балансе сети": "Low balance at the network",
 "Завтра срок оплаты долга за зарядку: {0}, до {1}. Погасите его в кошельке — иначе зарядка в долг приостановится": "Your charging debt is due tomorrow: {0}, by {1}. Pay it from your wallet, or pay-later charging will be paused",
 "На балансе сети {0} осталось {1} — пополните его, чтобы следующая зарядка там не остановилась": "{1} left on your balance at {0} — top it up so your next charge there does not stop",
-"Акт сверки PDF": "Reconciliation act PDF"
+"Акт сверки PDF": "Reconciliation act PDF",
+"Показать станции UZGRID всем водителям? Сначала проверьте на своём телефоне запуск, остановку и чек.": "Show the UZGRID stations to all drivers? First check the start, the stop and the receipt on your own phone.",
+"Станции открыты всем водителям": "The stations are open to all drivers",
+"Станции снова видят только тестировщики": "Only testers see the stations again",
+"Подключён · боевой": "Connected · live",
+"Боевой · проверка": "Live · checking",
+"Разъёмов: {0} · с ценой Voli: {1}": "Connectors: {0} · with a Voli price: {1}",
+"Станции видят все водители": "All drivers see the stations",
+"Станции видят только тестировщики": "Only testers see the stations",
+"Тестировщиков нет: впишите свой номер телефона в Render → Environment → TEST_LOGINS.": "No testers yet: put your phone number in Render → Environment → TEST_LOGINS.",
+"Скрыть от водителей": "Hide from drivers",
+"Открыть водителям": "Open to drivers",
+"Это тестовая среда UZGRID — водителям её станции не показываются": "This is the UZGRID sandbox — its stations are not shown to drivers",
+"Станции UZGRID открыты всем водителям": "UZGRID stations are open to all drivers",
+"Станции UZGRID видят только тестировщики": "Only testers see the UZGRID stations"
 }

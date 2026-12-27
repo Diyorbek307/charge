@@ -334,7 +334,8 @@ function adminOperator(op) {
 const DEMO_OPERATOR_IDS = new Set(DEMO_OPERATORS.map(o => o.id));
 export const demoStationHidden = st => !playMoney() && DEMO_OPERATOR_IDS.has(st?.operatorId);
 /** Hidden from this viewer: the demo network once money is real, and test networks for all but the admin and testers (server/testNetworks.js). */
-export const stationHiddenFor = (st, viewer) => (viewer?.portal !== 'admin' && demoStationHidden(st)) || (testStation(st) && !seesTestNetworks(viewer));
+// A station of the UZGRID environment left behind (server/uzgrid.js) is history: on nobody's screen.
+export const stationHiddenFor = (st, viewer) => !!st.uzgrid?.past || (viewer?.portal !== 'admin' && demoStationHidden(st)) || (testStation(st) && !seesTestNetworks(viewer));
 const visibleStations = viewer => db.data.stations.filter(st => !stationHiddenFor(st, viewer));
 
 /** The slice of shared state a given viewer is allowed to hold. */

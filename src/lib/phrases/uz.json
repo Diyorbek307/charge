@@ -5012,5 +5012,19 @@
 "Мало денег на балансе сети": "Tarmoq balansida pul kam qoldi",
 "Завтра срок оплаты долга за зарядку: {0}, до {1}. Погасите его в кошельке — иначе зарядка в долг приостановится": "Ertaga zaryadlash uchun qarzni to‘lash muddati: {0}, {1} gacha. Uni hamyonda to‘lang — aks holda qarzga zaryadlash to‘xtatiladi",
 "На балансе сети {0} осталось {1} — пополните его, чтобы следующая зарядка там не остановилась": "{0} tarmog‘i balansida {1} qoldi — keyingi zaryadlash to‘xtab qolmasligi uchun uni to‘ldiring",
-"Акт сверки PDF": "Solishtirish dalolatnomasi PDF"
+"Акт сверки PDF": "Solishtirish dalolatnomasi PDF",
+"Показать станции UZGRID всем водителям? Сначала проверьте на своём телефоне запуск, остановку и чек.": "UZGRID stansiyalari barcha haydovchilarga ko‘rsatilsinmi? Avval o‘z telefoningizda boshlash, to‘xtatish va chekni tekshiring.",
+"Станции открыты всем водителям": "Stansiyalar barcha haydovchilarga ochildi",
+"Станции снова видят только тестировщики": "Stansiyalarni yana faqat testchilar ko‘radi",
+"Подключён · боевой": "Ulangan · ishchi",
+"Боевой · проверка": "Ishchi · tekshiruv",
+"Разъёмов: {0} · с ценой Voli: {1}": "Ulagichlar: {0} · Voli narxi bilan: {1}",
+"Станции видят все водители": "Stansiyalarni barcha haydovchilar ko‘radi",
+"Станции видят только тестировщики": "Stansiyalarni faqat testchilar ko‘radi",
+"Тестировщиков нет: впишите свой номер телефона в Render → Environment → TEST_LOGINS.": "Testchilar yo‘q: telefon raqamingizni Render → Environment → TEST_LOGINS ga yozing.",
+"Скрыть от водителей": "Haydovchilardan yashirish",
+"Открыть водителям": "Haydovchilarga ochish",
+"Это тестовая среда UZGRID — водителям её станции не показываются": "Bu UZGRIDning test muhiti — uning stansiyalari haydovchilarga ko‘rsatilmaydi",
+"Станции UZGRID открыты всем водителям": "UZGRID stansiyalari barcha haydovchilarga ochildi",
+"Станции UZGRID видят только тестировщики": "UZGRID stansiyalarini faqat testchilar ko‘radi"
 }
