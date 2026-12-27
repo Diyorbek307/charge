@@ -59,6 +59,20 @@ const PAYME_RECEIPTS = {
 };
 const receiptsOn = () => Boolean(PAYME_RECEIPTS.id && PAYME_RECEIPTS.key);
 
+/**
+ * What the tax receipt says about a top-up, sent with each Payme receipt. The
+ * code of the service (IKPU) and its package code come from tasnif.soliq.uz and
+ * are the accountant's call, so nothing is sent until all three are set.
+ */
+const FISCAL = {
+  code: process.env.PAYME_IKPU || '',
+  packageCode: process.env.PAYME_PACKAGE_CODE || '',
+  vat: process.env.PAYME_VAT_PERCENT ?? '',
+};
+const fiscalDetail = amount => (FISCAL.code && FISCAL.packageCode && FISCAL.vat !== '' && Number.isFinite(Number(FISCAL.vat))
+  ? { detail: { receipt_type: 0, items: [{ title: 'Voli: зарядка электромобиля', price: amount * 100, count: 1, code: FISCAL.code, package_code: FISCAL.packageCode, vat_percent: Number(FISCAL.vat) }] } }
+  : {});
+
 class PaymeApiError extends Error {}
 let paymeRequestId = 0;
 async function paymeApi(method, params) {
@@ -94,6 +108,50 @@ const recheckable = o => o.receipt?.id && sameCashbox(o) && (o.status === 'pendi
 // Payme does not know the receipt at all: nothing was paid by it.
 const RECEIPT_UNKNOWN = err => err?.code === -31602 || /не найден|not found|topilmadi/i.test(String(err?.message));
 
+/** Payme's own words about a receipt that failed: a text, { message } or { message: { ru } }. Nothing else of the receipt is kept (it carries the card and the phone). */
+function receiptError(receipt) {
+  const e = receipt?.error;
+  if (!e) return null;
+  const m = e.message ?? e;
+  const text = typeof m === 'string' ? m : m?.ru ?? m?.uz ?? m?.en ?? null;
+  return [text, e.code].filter(Boolean).join(' · ').slice(0, 200) || null;
+}
+
+/**
+ * Why a top-up did not go through. A receipt that ended unpaid is asked about
+ * once more, and the team is told in Payme's own words: otherwise a cashbox
+ * that takes no money looks like drivers changing their minds.
+ */
+const REASON_WITHIN_MS = 14 * 24 * 60 * 60_000;
+const REASON_TRIES = 3;
+async function explainRefusals() {
+  const open = [...db.rowsOf('payments', 'status', 'cancelled'), ...db.rowsOf('payments', 'status', 'expired')]
+    .filter(o => o.receipt?.id && !o.receipt.unknown && sameCashbox(o) && (o.receipt.asked ?? 0) < REASON_TRIES && Date.now() - new Date(o.created).getTime() < REASON_WITHIN_MS)
+    .sort((a, b) => b.created.localeCompare(a.created))
+    .slice(0, 10);
+  const told = [];
+  for (const o of open) {
+    o.receipt.asked = (o.receipt.asked ?? 0) + 1;
+    try {
+      const r = await paymeApi('receipts.get', { id: o.receipt.id });
+      o.receipt.asked = REASON_TRIES;
+      o.receipt.error = receiptError(r?.receipt ?? r);
+    } catch (err) {
+      console.warn('[payme receipts] reason not known:', err.message);
+      if (o.receipt.asked < REASON_TRIES) continue;
+    }
+    // Closed by us after a day with nobody paying is no failure, unless Payme names one.
+    if (o.status === 'expired' && !o.receipt.error && !o.receipt.refusedByUs) continue;
+    told.push([`${o.id}, ${o.amount} сум`, [
+      o.receipt.error ?? 'Payme причину не указал — спросите их поддержку по этому номеру',
+      ...(o.receipt.refusedByUs ? [`ответ нашего сервера — ${o.receipt.refusedByUs}`] : []),
+      ...('billing' in o.receipt ? [o.receipt.billing ? `Payme спрашивал наш сервер: ${o.receipt.billing}` : 'наш сервер Payme не спрашивал'] : []),
+    ].join('; ')]);
+  }
+  if (open.length) db.save();
+  if (told.length) alertTeam('payme-refused', 'Payme отменил пополнение, на кошелёк ничего не пришло', told.slice(0, 5));
+}
+
 /**
  * Asks Payme about one receipt and credits the order once it is paid. Payme is
  * the source of truth: a receipt it says is paid is credited even if our side
@@ -110,7 +168,8 @@ async function syncReceipt(order) {
       if (order.status === 'paid') return order;
       if (order.status === 'expired') alertTeam(`payme-late:${order.id}`, 'Payme: чек оплачен после того, как мы его закрыли — деньги зачислены', [['Счёт', order.id], ['Сумма', `${order.amount} сум`]]);
       order.status = 'pending';
-      order.payme = { id: order.receipt.id, state: 2, performTime: Date.now() };
+      // The cashbox may have opened its transaction with us already (paymeRpc): that one is kept, so its last question finds it.
+      order.payme = { ...(order.payme ?? { id: order.receipt.id }), state: 2, performTime: Date.now() };
       paymeIndexed(order);
       credit(order, 'payme');
     } else if (order.status !== 'pending') {
@@ -159,7 +218,7 @@ async function sweepReceipts() {
   const due = (orders(), [...db.rowsOf('payments', 'status', 'pending'), ...db.rowsOf('payments', 'status', 'expired')]).filter(recheckable).sort((a, b) => String(a.receipt.checkedAt ?? '').localeCompare(String(b.receipt.checkedAt ?? '')));
   for (const o of due.slice(0, 60)) await syncReceipt(o);
 }
-if (receiptsOn()) setInterval(() => { sweepReceipts().catch(() => {}); }, 30_000).unref();
+if (receiptsOn()) setInterval(() => { sweepReceipts().then(explainRefusals).catch(() => {}); }, Number(process.env.RECEIPT_SWEEP_MS) || 30_000).unref();
 
 const CLICK = {
   serviceId: process.env.CLICK_SERVICE_ID || (DEMO_MODE ? '10001' : ''),
@@ -421,9 +480,11 @@ paymentsApi.post('/topup', async (req, res) => {
         amount: amount * 100,
         account: { order_id: order.id },
         description: `Voli: пополнение баланса ${order.id}`,
+        ...fiscalDetail(amount),
       });
       if (!receipt?._id) throw new PaymeApiError('Payme не вернул номер чека');
-      order.receipt = { id: receipt._id, state: receipt.state ?? 0, live: RECEIPTS_LIVE };
+      // billing: the last thing Payme asked our server about this payment (paymeEndpoint); null — it has not asked.
+      order.receipt = { id: receipt._id, state: receipt.state ?? 0, live: RECEIPTS_LIVE, billing: null };
     } catch (err) {
       console.error('[payme receipts]', err.message);
       alertTeam('payme-create', 'Payme: не удалось создать чек для пополнения', [['Ошибка', err.message], ['Сумма', `${amount} сум`]]);
@@ -622,20 +683,29 @@ function paymeEndpoint(req, res) {
   const reply = body => res.json({ jsonrpc: '2.0', id, ...body });
 
   const operatorId = req.params.operatorId ?? null;
-  const key = merchantFor(operatorId)?.payme.key ?? '';
+  // Our cashbox works by receipts, yet Payme may still ask us before it takes the
+  // money (receipt states 1 and 3). It signs with the cashbox's own key: refused, the payment is cancelled.
+  const keys = [merchantFor(operatorId)?.payme.key, ...(operatorId ? [] : [PAYME_RECEIPTS.key])].filter(Boolean);
   const header = req.get('authorization') || '';
-  const expected = `Basic ${Buffer.from(`Paycom:${key}`).toString('base64')}`;
-  if (!key || !safeEqual(header, expected)) {
-    if (key) badSignature('Payme', operatorId);
+  if (!keys.some(key => safeEqual(header, `Basic ${Buffer.from(`Paycom:${key}`).toString('base64')}`))) {
+    if (keys.length) badSignature('Payme', operatorId);
     return reply({ error: { code: -32504, message: paymeMessage('Недостаточно прав', 'Insufficient privileges') } });
   }
+  // Which top-up of ours it is about, by the order or by Payme's transaction.
+  const about = () => findOrder(String(req.body?.params?.account?.order_id ?? '')) ?? paymeOrders(req.body?.params?.id).find(o => sameMerchant(o, operatorId));
   try {
-    reply({ result: paymeRpc(req.body?.method, req.body?.params, operatorId) });
+    const result = paymeRpc(req.body?.method, req.body?.params, operatorId);
+    const order = operatorId ? null : about();
+    if (order?.receipt) order.receipt.billing = req.body.method;
+    reply({ result });
   } catch (err) {
     if (!(err instanceof PaymeError)) {
       console.error('[payme]', err);
       return reply({ error: { code: -32400, message: paymeMessage('Системная ошибка', 'System error') } });
     }
+    console.warn('[payme]', req.body?.method, err.code, err.message);
+    const order = operatorId ? null : about();
+    if (order?.receipt) Object.assign(order.receipt, { billing: req.body.method, refusedByUs: `${req.body.method}: ${err.message} (${err.code})` });
     reply({ error: { code: err.code, message: err.localized, data: err.data } });
   }
 }
