@@ -234,6 +234,13 @@ a { color: inherit; }
 .qa .q { font-size: calc(var(--f-title) * .74); font-weight: 800; line-height: 1.14; letter-spacing: -.02em; text-wrap: balance; }
 .qa .a { font-size: var(--f-lead); line-height: 1.42; color: #2A2D24; text-wrap: pretty; }
 .qa .a b { font-weight: 800; color: var(--leaf); }
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+.qa { display: grid; grid-template-columns: 1fr 1fr; column-gap: calc(var(--gap) * 4); border-top: 0; margin-top: calc(var(--gap) * 1.4); }
+.qa li { display: block; padding: calc(var(--gap) * 1.2) 0 calc(var(--gap) * 1.3); border-bottom: 0; border-top: 2px solid #CDD1C1; }
+.qa li:nth-child(-n+2) { border-top-color: var(--deep); }
+.qa .q { font-size: calc(var(--f-title) * .64); text-wrap: wrap; }
+.qa .a { margin-top: calc(var(--gap) * .7); font-size: calc(var(--f-lead) * .95); }
+}
 .lanes { position: relative; display: grid; grid-template-columns: minmax(0, 1.35fr) auto minmax(calc(var(--u) * 7), .5fr) auto; grid-auto-rows: 1fr; column-gap: calc(var(--gap) * 3.2); row-gap: calc(var(--gap) * 1.1); align-items: center; margin-top: calc(var(--gap) * 2.8); }
 .lanes .wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .lanes .wires path { fill: none; stroke: var(--lime); stroke-opacity: .55; stroke-width: var(--sw, 2.5px); }
@@ -283,6 +290,16 @@ a { color: inherit; }
 .way dl { margin: 0; padding: calc(var(--gap) * 1.2) calc(var(--gap) * 1.3) calc(var(--gap) * 1.4); display: flex; flex-direction: column; gap: calc(var(--gap) * 1); }
 .way dt { font-size: max(12.5px, calc(var(--tf) * .8)); font-weight: 800; color: var(--leaf); margin-bottom: .25em; }
 .way dd { margin: 0; font-size: var(--tf); line-height: 1.42; color: #2A2D24; }
+.perm-lead { margin-top: .5em; max-width: none; }
+.perm-lead b { color: var(--paper, #F4F6EC); font-weight: 700; }
+.perm-lead span { display: block; font-size: var(--f-small); margin-top: .5em; }
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+.perm-lead { font-size: calc(var(--f-lead) * .92); }
+.perm-lead + .perm { margin-top: calc(var(--gap) * 1.3); }
+.perm-slide .perm-c { padding: calc(var(--gap) * 1.4) calc(var(--gap) * 2) calc(var(--gap) * 1.1); }
+.perm-slide .perm-c li { padding: calc(var(--gap) * .7) 0; }
+.perm-slide .note { margin-top: calc(var(--gap) * 1); }
+}
 .perm { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--gap) * 1.8); margin-top: calc(var(--gap) * 2.4); }
 .perm-c { border-radius: calc(var(--r) * 1.2); padding: calc(var(--gap) * 1.9) calc(var(--gap) * 2); background: var(--ink-2); border: 1px solid var(--line); }
 .perm-c.can { border: 2px solid var(--lime); }
@@ -341,7 +358,7 @@ a { color: inherit; }
 .fx.res { background: var(--paper); color: var(--deep); }
 .fx.res b, .fx.res .ic { color: var(--deep); }
 .fx.res .small { color: var(--soft-p); }
-.ifs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--gap) * 1.2); margin-top: calc(var(--gap) * 2.4); }
+.ifs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--gap) * 1.2); margin-top: calc(var(--gap) * 2.4); }
 .if { position: relative; background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r); padding: calc(var(--gap) * 1.5) calc(var(--gap) * 1.6) calc(var(--gap) * 1.6); display: flex; flex-direction: column; gap: calc(var(--gap) * .8); }
 .if .h3 { display: flex; gap: .55em; align-items: flex-start; }
 .if .h3 .ic { font-size: 1.2em; color: var(--soft); margin-top: .02em; }
@@ -406,6 +423,16 @@ a { color: inherit; }
 .rule b.w { font-size: calc(var(--f-h3) * 1.3); letter-spacing: -.025em; line-height: 1.1; min-height: calc(var(--f-big) * .86); display: flex; align-items: center; }
 html[lang="ru"] .rule b.mid { font-size: calc(var(--f-big) * .6); min-height: calc(var(--f-big) * .86); display: flex; align-items: center; white-space: nowrap; }
 .rule p { font-size: calc(var(--f-small) * 1.04); line-height: 1.42; color: #2A2D24; text-wrap: pretty; }
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+.rules { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.rule { grid-column: span 2; }
+.rule:nth-child(n+4) { grid-column: span 3; }
+.three .rule { grid-column: span 2; padding-bottom: calc(var(--gap) * 1.8); gap: calc(var(--gap) * .9); }
+.three + .strip { margin-top: calc(var(--gap) * 1.6); }
+.three + .strip p { font-size: var(--f-lead); font-weight: 700; }
+.three .rule p { font-size: calc(var(--f-lead) * .92); }
+}
+.three .rule b .ic { font-size: 1.1em; margin-right: .5em; color: var(--leaf); }
 .rule .ref { margin-left: 0; font-size: max(12.5px, calc(var(--tf) * .82)); align-self: flex-start; margin-top: auto; }
 .go .tl::before { background: #34372B; }
 .go .tl::after { background: var(--lime); }
@@ -518,9 +545,10 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
 
 <section class="slide light" id="qisqa" data-title="Qisqa javob" aria-labelledby="h-qisqa">
   <div class="wrap">
-    <h2 class="title r" id="h-qisqa" style="--i:0; margin-top:0">Uchta asosiy savolga qisqa javob</h2>
+    <h2 class="title r" id="h-qisqa" style="--i:0; margin-top:0">To‘rtta asosiy savolga qisqa javob</h2>
     <ul class="qa">
-      <li class="r" style="--i:2"><p class="q">Bu biz uchun xavfsizmi?</p><p class="a"><b>Ha.</b> Stansiyalar, dasturingiz va mijozlaringiz o‘zingizda qoladi. Voli o‘z haydovchisi so‘raganda zaryadni boshlaydi va to‘xtatadi.</p></li>
+      <li class="r" style="--i:2"><p class="q">Bu biz uchun xavfsizmi?</p><p class="a"><b>Ha.</b> Stansiyalar, dasturingiz va mijozlaringiz o‘zingizda qoladi. Voli o‘z haydovchisi so‘raganda zaryadni boshlaydi va to‘xtatadi. Xotirjam bo‘lishingiz uchun Voli dastlabki 10&nbsp;000&nbsp;kVt·soatga avans to‘laydi.</p></li>
+      <li class="r" style="--i:3"><p class="q">Voli zaryadni qanday sotib oladi?</p><p class="a"><b>Ulgurji.</b> Boshlanishiga ma’lum hajmdagi kVt·soatni sotib olishga tayyormiz. Narxi oddiy haydovchilar to‘laydiganidan arzonroq bo‘ladi, uni birga kelishamiz.</p></li>
       <li class="r" style="--i:4"><p class="q">Qanday ulanamiz?</p><p class="a"><b>To‘rt xil yo‘l bor.</b> Stansiyaning o‘zi, tayyor platforma yoki o‘z dasturingiz: sizda nima bo‘lsa, o‘sha orqali ulanamiz.</p></li>
       <li class="r" style="--i:6"><p class="q">Pul xato yechilib ketmaydimi?</p><p class="a"><b>Hisob stansiyangiz hisoblagichi bo‘yicha chiqadi.</b> Stansiya boshlanganini tasdiqlamaguncha zaryad ochilmaydi va hech kimdan pul yechilmaydi.</p></li>
     </ul>
@@ -592,7 +620,7 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
 <section class="slide perm-slide" id="ruxsat" data-title="Ruxsatlar" aria-labelledby="h-ruxsat">
   <div class="wrap">
     <h2 class="title r" id="h-ruxsat" style="--i:0; margin-top:0">Voli nima qila oladi <span class="hl">va nima qila olmaydi</span></h2>
-    <p class="lead r" style="--i:1; margin-top:.5em">O‘z dasturingiz yoki rouming orqali ulansangiz:</p>
+    <p class="lead perm-lead r" style="--i:1"><b>Administrator huquqlari o‘zingizda qoladi.</b> Voli — agregator: biz xizmat ko‘rsatamiz, tizimni siz boshqarasiz. <span>O‘z dasturingiz yoki rouming orqali ulansangiz:</span></p>
     <div class="perm">
       <div class="perm-c can li" style="--i:2"><p class="h3 hl">Ruxsat berilgan</p><ul>
         <li>Stansiya, narx va bo‘sh joyni ilovada ko‘rsatish<span class="sw" style="--n:0"><i></i></span></li>
@@ -661,11 +689,9 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
     <h2 class="title r" id="h-agar" style="--i:0; margin-top:0">Biror narsa noto‘g‘ri ketsa-chi?</h2>
     <div class="ifs">
       <article class="if r" style="--i:1"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="m2 22 3-3"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m18 3-4 4h6l-4 4"/></svg></i>Stansiya javob bermadi</h3><p class="t2">Zaryad ochilmaydi, haydovchi buni ilovada darhol ko‘radi.</p><span class="stamp" style="--n:0">Hech narsa yechilmaydi</span></article>
-      <article class="if r" style="--i:2"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg></i>Internet uzilib qoldi</h3><p class="t2">Stansiya hisoblagichi ishlayveradi. Aloqa tiklangach, zaryad uning yakuniy raqami bilan yopiladi.</p><span class="stamp" style="--n:1">Hisoblagich bo‘yicha</span></article>
-      <article class="if r" style="--i:3"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m12 15 2 2 4-4"/><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></i>Xabar ikki marta keldi</h3><p class="t2">Yopilgan zaryad qayta hisoblanmaydi, takror xabar summani o‘zgartirmaydi.</p><span class="stamp" style="--n:2">Bir marta hisoblanadi</span></article>
-      <article class="if r" style="--i:4"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></i>Haydovchining puli tugadi</h3><p class="t2">Voli stansiyaga to‘xtatish buyrug‘ini yuboradi, haydovchiga xabar boradi.</p><span class="stamp" style="--n:3">O‘zi to‘xtaydi</span></article>
-      <article class="if r" style="--i:5"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg></i>To‘lov tizimi takror yubordi</h3><p class="t2">Har bir to‘lovning o‘z raqami bor. Hamyonga u faqat bir marta tushadi.</p><span class="stamp" style="--n:4">Ikkilanmaydi</span></article>
-      <article class="if r" style="--i:6"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg></i>Yakuniy hisob kelmadi</h3><p class="t2">15 daqiqa kutamiz. Keyin zaryad oxirgi hisoblagich raqami va qotirilgan narx bilan yopiladi.</p><span class="stamp" style="--n:5">Osilib qolmaydi</span></article>
+      <article class="if r" style="--i:2"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg></i>Internet uzilib qoldi</h3><p class="t2">Haydovchi zaryadni to‘g‘ridan-to‘g‘ri mashinasidan to‘xtata oladi. Stansiya hisoblagichi ishlayveradi, aloqa tiklangach zaryad uning yakuniy raqami bilan yopiladi.</p><span class="stamp" style="--n:1">Hisoblagich bo‘yicha</span></article>
+      <article class="if r" style="--i:3"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></i>Haydovchining puli tugadi</h3><p class="t2">Voli stansiyaga to‘xtatish buyrug‘ini yuboradi, haydovchiga xabar boradi.</p><span class="stamp" style="--n:2">O‘zi to‘xtaydi</span></article>
+      <article class="if r" style="--i:4"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg></i>To‘lov tizimi takror yubordi</h3><p class="t2">Har bir to‘lovning o‘z raqami bor. Hamyonga u faqat bir marta tushadi.</p><span class="stamp" style="--n:3">Ikkilanmaydi</span></article>
     </div>
   </div>
 </section>
@@ -760,11 +786,10 @@ v1 = HMAC-SHA256(<u>"t.body"</u>, secret)</pre></div>
     <h2 class="title r" id="h-adolat" style="--i:0; margin-top:0">Adolatli hisob qoidalari shartnomaga yozilgan</h2>
     <div class="rules">
       <article class="rule t" style="--i:1"><b>3%</b><p>Raqamlar 3% dan ko‘p farq qilsa, ikki tomonning jurnallari solishtiriladi. Bahssiz qismi hisobga olinadi.</p><span class="ref">7.5-band</span></article>
-      <article class="rule t" style="--i:2"><b class="mid">5 ish kuni</b><p>Har davrdan keyin shu muddatda barcha zaryadlar yozilgan solishtirish dalolatnomasi tayyor bo‘ladi.</p><span class="ref">7.3, 7.4-bandlar</span></article>
+      <article class="rule t" style="--i:2"><b class="mid">30 + 5 kun</b><p>Hisob davri bir oy. U tugagach, 5 ish kunida barcha zaryadlar yozilgan solishtirish dalolatnomasi tayyor bo‘ladi.</p><span class="ref">1.7, 7.3-bandlar</span></article>
       <article class="rule t" style="--i:3"><b>2 soat</b><p>Integratsiyadagi kritik nosozlikka ish vaqtida shu muddat ichida javob beramiz.</p><span class="ref">3-ilova</span></article>
-      <article class="rule t" style="--i:4"><b class="w">Qarz sizga o‘tmaydi</b><p>Haydovchi zaryad uchun to‘lamasa ham, tarmoqqa to‘lov o‘zgarmaydi.</p><span class="ref">2.5-band</span></article>
+      <article class="rule t" style="--i:4"><b class="w">Qarz sizga o‘tmaydi</b><p>Haydovchi zaryad uchun to‘lamasa ham, bu sarfni Voli to‘laydi.</p><span class="ref">2.5-band</span></article>
       <article class="rule t" style="--i:5"><b class="w">Xato hisobga kirmaydi</b><p>Stansiya aybi bilan zaryad bo‘lmasa yoki noto‘g‘ri hisoblansa, bu kVt·soat hajmdan yechilmaydi.</p><span class="ref">8.3-band</span></article>
-      <article class="rule t" style="--i:6"><b>30 kun</b><p>Har bir tomon shuncha muddat oldin yozib, jarimasiz chiqishi mumkin. Eksklyuzivlik talab qilinmaydi.</p><span class="ref">14.4, 17.2, 17.6-bandlar</span></article>
     </div>
   </div>
 </section>
@@ -780,6 +805,18 @@ v1 = HMAC-SHA256(<u>"t.body"</u>, secret)</pre></div>
       <li style="--i:4"><span class="tl-dot">5</span><div><p class="h3">Ishga tushish</p><p class="small">Tayyorlikni ikkala tomon tasdiqlaydi</p></div></li>
     </ol>
     <div class="strip r" style="--i:8"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></i><p>Sinov zaryadida raqamlar ikki tomonda bir xil chiqmaguncha, ishga tushirmaymiz.</p></div>
+  </div>
+</section>
+
+<section class="slide light" id="birga" data-title="Birga" aria-labelledby="h-birga">
+  <div class="wrap">
+    <h2 class="title r" id="h-birga" style="--i:0; margin-top:0">Ishga tushgach, stansiyalarni birga reklama qilamiz</h2>
+    <div class="rules three">
+      <article class="rule t" style="--i:1"><b class="w"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></i>Qaysi stansiyalar</b><p>Qaysi stansiyalaringizga hozir haydovchi kamroq kelishini aytasiz.</p><span class="ref">Sizdan</span></article>
+      <article class="rule t" style="--i:2"><b class="w"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></i>Qaysi soatlar</b><p>Ularda kunning qaysi vaqtida bo‘sh joy ko‘proq bo‘lishini aytasiz.</p><span class="ref">Sizdan</span></article>
+      <article class="rule t" style="--i:3"><b class="w"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg></i>Voli reklamasi</b><p>Qarshi bo‘lmasangiz, Voli stansiyalaringizni ommaviy reklama qilishni boshlaydi. Haydovchi kam joy va soatlarga alohida e’tibor beramiz.</p><span class="ref">Voli’dan</span></article>
+    </div>
+    <div class="strip r" style="--i:6"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg></i><p>Maqsad bitta: stansiyalaringiz haydovchilar uchun yanada jozibali bo‘lsin.</p></div>
   </div>
 </section>
 

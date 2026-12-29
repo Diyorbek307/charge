@@ -234,6 +234,13 @@ a { color: inherit; }
 .qa .q { font-size: calc(var(--f-title) * .74); font-weight: 800; line-height: 1.14; letter-spacing: -.02em; text-wrap: balance; }
 .qa .a { font-size: var(--f-lead); line-height: 1.42; color: #2A2D24; text-wrap: pretty; }
 .qa .a b { font-weight: 800; color: var(--leaf); }
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+.qa { display: grid; grid-template-columns: 1fr 1fr; column-gap: calc(var(--gap) * 4); border-top: 0; margin-top: calc(var(--gap) * 1.4); }
+.qa li { display: block; padding: calc(var(--gap) * 1.2) 0 calc(var(--gap) * 1.3); border-bottom: 0; border-top: 2px solid #CDD1C1; }
+.qa li:nth-child(-n+2) { border-top-color: var(--deep); }
+.qa .q { font-size: calc(var(--f-title) * .64); text-wrap: wrap; }
+.qa .a { margin-top: calc(var(--gap) * .7); font-size: calc(var(--f-lead) * .95); }
+}
 .lanes { position: relative; display: grid; grid-template-columns: minmax(0, 1.35fr) auto minmax(calc(var(--u) * 7), .5fr) auto; grid-auto-rows: 1fr; column-gap: calc(var(--gap) * 3.2); row-gap: calc(var(--gap) * 1.1); align-items: center; margin-top: calc(var(--gap) * 2.8); }
 .lanes .wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .lanes .wires path { fill: none; stroke: var(--lime); stroke-opacity: .55; stroke-width: var(--sw, 2.5px); }
@@ -283,6 +290,16 @@ a { color: inherit; }
 .way dl { margin: 0; padding: calc(var(--gap) * 1.2) calc(var(--gap) * 1.3) calc(var(--gap) * 1.4); display: flex; flex-direction: column; gap: calc(var(--gap) * 1); }
 .way dt { font-size: max(12.5px, calc(var(--tf) * .8)); font-weight: 800; color: var(--leaf); margin-bottom: .25em; }
 .way dd { margin: 0; font-size: var(--tf); line-height: 1.42; color: #2A2D24; }
+.perm-lead { margin-top: .5em; max-width: none; }
+.perm-lead b { color: var(--paper, #F4F6EC); font-weight: 700; }
+.perm-lead span { display: block; font-size: var(--f-small); margin-top: .5em; }
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+.perm-lead { font-size: calc(var(--f-lead) * .92); }
+.perm-lead + .perm { margin-top: calc(var(--gap) * 1.3); }
+.perm-slide .perm-c { padding: calc(var(--gap) * 1.4) calc(var(--gap) * 2) calc(var(--gap) * 1.1); }
+.perm-slide .perm-c li { padding: calc(var(--gap) * .7) 0; }
+.perm-slide .note { margin-top: calc(var(--gap) * 1); }
+}
 .perm { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--gap) * 1.8); margin-top: calc(var(--gap) * 2.4); }
 .perm-c { border-radius: calc(var(--r) * 1.2); padding: calc(var(--gap) * 1.9) calc(var(--gap) * 2); background: var(--ink-2); border: 1px solid var(--line); }
 .perm-c.can { border: 2px solid var(--lime); }
@@ -341,7 +358,7 @@ a { color: inherit; }
 .fx.res { background: var(--paper); color: var(--deep); }
 .fx.res b, .fx.res .ic { color: var(--deep); }
 .fx.res .small { color: var(--soft-p); }
-.ifs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--gap) * 1.2); margin-top: calc(var(--gap) * 2.4); }
+.ifs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--gap) * 1.2); margin-top: calc(var(--gap) * 2.4); }
 .if { position: relative; background: var(--ink-2); border: 1px solid var(--line); border-radius: var(--r); padding: calc(var(--gap) * 1.5) calc(var(--gap) * 1.6) calc(var(--gap) * 1.6); display: flex; flex-direction: column; gap: calc(var(--gap) * .8); }
 .if .h3 { display: flex; gap: .55em; align-items: flex-start; }
 .if .h3 .ic { font-size: 1.2em; color: var(--soft); margin-top: .02em; }
@@ -406,6 +423,16 @@ a { color: inherit; }
 .rule b.w { font-size: calc(var(--f-h3) * 1.3); letter-spacing: -.025em; line-height: 1.1; min-height: calc(var(--f-big) * .86); display: flex; align-items: center; }
 html[lang="ru"] .rule b.mid { font-size: calc(var(--f-big) * .6); min-height: calc(var(--f-big) * .86); display: flex; align-items: center; white-space: nowrap; }
 .rule p { font-size: calc(var(--f-small) * 1.04); line-height: 1.42; color: #2A2D24; text-wrap: pretty; }
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+.rules { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.rule { grid-column: span 2; }
+.rule:nth-child(n+4) { grid-column: span 3; }
+.three .rule { grid-column: span 2; padding-bottom: calc(var(--gap) * 1.8); gap: calc(var(--gap) * .9); }
+.three + .strip { margin-top: calc(var(--gap) * 1.6); }
+.three + .strip p { font-size: var(--f-lead); font-weight: 700; }
+.three .rule p { font-size: calc(var(--f-lead) * .92); }
+}
+.three .rule b .ic { font-size: 1.1em; margin-right: .5em; color: var(--leaf); }
 .rule .ref { margin-left: 0; font-size: max(12.5px, calc(var(--tf) * .82)); align-self: flex-start; margin-top: auto; }
 .go .tl::before { background: #34372B; }
 .go .tl::after { background: var(--lime); }
@@ -518,9 +545,10 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
 
 <section class="slide light" id="qisqa" data-title="Коротко" aria-labelledby="h-qisqa">
   <div class="wrap">
-    <h2 class="title r" id="h-qisqa" style="--i:0; margin-top:0">Три главных вопроса, коротко</h2>
+    <h2 class="title r" id="h-qisqa" style="--i:0; margin-top:0">Четыре главных вопроса, коротко</h2>
     <ul class="qa">
-      <li class="r" style="--i:2"><p class="q">Это безопасно для нас?</p><p class="a"><b>Да.</b> Станции, программа и ваши клиенты остаются у вас. Voli запускает и останавливает зарядку, когда об этом просит её водитель.</p></li>
+      <li class="r" style="--i:2"><p class="q">Это безопасно для нас?</p><p class="a"><b>Да.</b> Станции, программа и ваши клиенты остаются у вас. Voli запускает и останавливает зарядку, когда об этом просит её водитель. Для вашей уверенности Voli вносит аванс за первые 10&nbsp;000&nbsp;кВт·ч.</p></li>
+      <li class="r" style="--i:3"><p class="q">Как Voli покупает зарядку?</p><p class="a"><b>Оптом.</b> Для начала мы готовы выкупить определённый объём кВт·ч. Цена за него ниже, чем для обычных водителей, её согласуем вместе.</p></li>
       <li class="r" style="--i:4"><p class="q">Как подключаемся?</p><p class="a"><b>Есть четыре способа.</b> Начинаем с того, что у вас уже есть: станции, платформа или программа.</p></li>
       <li class="r" style="--i:6"><p class="q">Деньги не спишутся по ошибке?</p><p class="a"><b>Счёт идёт по счётчику вашей станции.</b> Пока станция не подтвердила старт, зарядка не открывается и ни у кого ничего не списывается.</p></li>
     </ul>
@@ -592,7 +620,7 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
 <section class="slide perm-slide" id="ruxsat" data-title="Права доступа" aria-labelledby="h-ruxsat">
   <div class="wrap">
     <h2 class="title r" id="h-ruxsat" style="--i:0; margin-top:0">Что Voli может, <span class="hl">а чего не может</span></h2>
-    <p class="lead r" style="--i:1; margin-top:.5em">Если вы подключены через свою программу или роуминг:</p>
+    <p class="lead perm-lead r" style="--i:1"><b>Права администратора остаются у вас.</b> Voli — агрегатор: мы оказываем услуги, а системой управляете вы. <span>Если вы подключены через свою программу или роуминг:</span></p>
     <div class="perm">
       <div class="perm-c can li" style="--i:2"><p class="h3 hl">Разрешено</p><ul>
         <li>Показать станцию, цену и свободные места в приложении<span class="sw" style="--n:0"><i></i></span></li>
@@ -661,11 +689,9 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
     <h2 class="title r" id="h-agar" style="--i:0; margin-top:0">А если что-то пойдёт не так?</h2>
     <div class="ifs">
       <article class="if r" style="--i:1"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="m2 22 3-3"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m18 3-4 4h6l-4 4"/></svg></i>Станция не ответила</h3><p class="t2">Зарядка не открывается, водитель сразу видит это в приложении.</p><span class="stamp" style="--n:0">Ничего не списано</span></article>
-      <article class="if r" style="--i:2"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg></i>Пропал интернет</h3><p class="t2">Счётчик станции продолжает работать. Когда связь вернётся, зарядка закроется по его итоговой цифре.</p><span class="stamp" style="--n:1">По счётчику</span></article>
-      <article class="if r" style="--i:3"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m12 15 2 2 4-4"/><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></i>Сообщение пришло дважды</h3><p class="t2">Закрытая зарядка не считается заново, повтор не меняет сумму.</p><span class="stamp" style="--n:2">Считается один раз</span></article>
-      <article class="if r" style="--i:4"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></i>У водителя кончились деньги</h3><p class="t2">Voli отправляет станции команду остановки, водитель получает уведомление.</p><span class="stamp" style="--n:3">Остановится сама</span></article>
-      <article class="if r" style="--i:5"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg></i>Платёжная система повторила платёж</h3><p class="t2">У каждого платежа свой номер. В кошелёк он попадёт только один раз.</p><span class="stamp" style="--n:4">Без задвоения</span></article>
-      <article class="if r" style="--i:6"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg></i>Итоговый счёт не пришёл</h3><p class="t2">Ждём 15 минут. Потом зарядка закрывается по последней цифре счётчика и закреплённой цене.</p><span class="stamp" style="--n:5">Не зависает</span></article>
+      <article class="if r" style="--i:2"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg></i>Пропал интернет</h3><p class="t2">Водитель может остановить зарядку прямо из машины. Счётчик станции продолжает работать, и когда связь вернётся, зарядка закроется по его итоговой цифре.</p><span class="stamp" style="--n:1">По счётчику</span></article>
+      <article class="if r" style="--i:3"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></i>У водителя кончились деньги</h3><p class="t2">Voli отправляет станции команду остановки, водитель получает уведомление.</p><span class="stamp" style="--n:2">Остановится сама</span></article>
+      <article class="if r" style="--i:4"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg></i>Платёжная система повторила платёж</h3><p class="t2">У каждого платежа свой номер. В кошелёк он попадёт только один раз.</p><span class="stamp" style="--n:3">Без задвоения</span></article>
     </div>
   </div>
 </section>
@@ -760,11 +786,10 @@ v1 = HMAC-SHA256(<u>"t.body"</u>, secret)</pre></div>
     <h2 class="title r" id="h-adolat" style="--i:0; margin-top:0">Правила честного расчёта записаны в договоре</h2>
     <div class="rules">
       <article class="rule t" style="--i:1"><b>3%</b><p>Если цифры расходятся больше чем на 3%, сверяются журналы обеих сторон. Бесспорная часть идёт в расчёт.</p><span class="ref">п. 7.5</span></article>
-      <article class="rule t" style="--i:2"><b class="mid">5 рабочих дней</b><p>После каждого периода за этот срок готов акт сверки со всеми зарядками.</p><span class="ref">пп. 7.3, 7.4</span></article>
+      <article class="rule t" style="--i:2"><b class="mid">30 + 5 дней</b><p>Расчётный период — один месяц. После него за 5 рабочих дней готов акт сверки со всеми зарядками.</p><span class="ref">пп. 1.7, 7.3</span></article>
       <article class="rule t" style="--i:3"><b>2 часа</b><p>За это время отвечаем на критический сбой интеграции в рабочие часы.</p><span class="ref">Приложение 3</span></article>
-      <article class="rule t" style="--i:4"><b class="w">Долг не на вас</b><p>Даже если водитель не заплатил за зарядку, оплата сети не меняется.</p><span class="ref">п. 2.5</span></article>
+      <article class="rule t" style="--i:4"><b class="w">Долг не на вас</b><p>Даже если водитель не заплатил за зарядку, это потребление оплатит Voli.</p><span class="ref">п. 2.5</span></article>
       <article class="rule t" style="--i:5"><b class="w">Ошибка не в счёт</b><p>Если зарядка сорвалась или посчиталась неверно по вине станции, эти кВт·ч из объёма не вычитаются.</p><span class="ref">п. 8.3</span></article>
-      <article class="rule t" style="--i:6"><b>30 дней</b><p>Каждая сторона может выйти без штрафов, написав за этот срок. Эксклюзивность не требуется.</p><span class="ref">пп. 14.4, 17.2, 17.6</span></article>
     </div>
   </div>
 </section>
@@ -780,6 +805,18 @@ v1 = HMAC-SHA256(<u>"t.body"</u>, secret)</pre></div>
       <li style="--i:4"><span class="tl-dot">5</span><div><p class="h3">Запуск</p><p class="small">Готовность подтверждают обе стороны</p></div></li>
     </ol>
     <div class="strip r" style="--i:8"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></i><p>Пока в пробной зарядке цифры с двух сторон не совпали, запуска не будет.</p></div>
+  </div>
+</section>
+
+<section class="slide light" id="birga" data-title="Вместе" aria-labelledby="h-birga">
+  <div class="wrap">
+    <h2 class="title r" id="h-birga" style="--i:0; margin-top:0">После запуска продвигаем станции вместе</h2>
+    <div class="rules three">
+      <article class="rule t" style="--i:1"><b class="w"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></i>Какие станции</b><p>Вы подскажете, на какие станции сейчас приезжают реже.</p><span class="ref">С вас</span></article>
+      <article class="rule t" style="--i:2"><b class="w"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></i>В какие часы</b><p>Вы подскажете, в какое время дня на них больше свободных мест.</p><span class="ref">С вас</span></article>
+      <article class="rule t" style="--i:3"><b class="w"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg></i>Реклама от Voli</b><p>Если вы не возражаете, Voli начнёт массовую рекламу ваших станций. Особое внимание местам и часам, где водителей пока мало.</p><span class="ref">С Voli</span></article>
+    </div>
+    <div class="strip r" style="--i:6"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg></i><p>Цель общая: сделать ваши станции привлекательнее для водителей.</p></div>
   </div>
 </section>
 
