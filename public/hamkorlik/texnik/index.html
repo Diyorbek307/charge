@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Voli — texnik qism: ulanish, xavfsizlik, hisob</title>
-<meta name="description" content="Zaryadlash tarmoqlari uchun: Voli’ga to‘rt xil ulanish yo‘li, stansiyalar xavfsizligi va pul qanday hisoblanishi.">
+<meta name="description" content="Zaryadlash tarmoqlari uchun: Voli’ga to‘rt xil ulanish yo‘li, stansiyalar xavfsizligi va hisob-kitob tartibi.">
 <meta name="theme-color" content="#0B0C09">
 <meta name="robots" content="noindex, nofollow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Voli">
 <meta property="og:locale" content="uz_UZ">
 <meta property="og:title" content="Voli — texnik qism: ulanish, xavfsizlik, hisob">
-<meta property="og:description" content="Zaryadlash tarmoqlari uchun: Voli’ga to‘rt xil ulanish yo‘li, stansiyalar xavfsizligi va pul qanday hisoblanishi.">
+<meta property="og:description" content="Zaryadlash tarmoqlari uchun: Voli’ga to‘rt xil ulanish yo‘li, stansiyalar xavfsizligi va hisob-kitob tartibi.">
 <meta property="og:url" content="https://voli.uz/hamkorlik/texnik/">
 <meta property="og:image" content="https://voli.uz/hamkorlik/texnik/og-uz.jpg">
 <meta property="og:image:width" content="1200">
@@ -426,12 +426,12 @@ html[lang="ru"] .rule b.mid { font-size: calc(var(--f-big) * .6); min-height: ca
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) {
 .rules { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .rule { grid-column: span 2; }
-.rule:nth-child(n+4) { grid-column: span 3; }
+.four .rule { grid-column: span 3; padding: calc(var(--gap) * 1.4) calc(var(--gap) * 2) calc(var(--gap) * 1.5); }
+.four .rule p { font-size: calc(var(--f-lead) * .86); }
 .three .rule { grid-column: span 2; padding-bottom: calc(var(--gap) * 1.8); gap: calc(var(--gap) * .9); }
-.three + .strip { margin-top: calc(var(--gap) * 1.6); }
-.three + .strip p { font-size: var(--f-lead); font-weight: 700; }
 .three .rule p { font-size: calc(var(--f-lead) * .92); }
 }
+.lime .rule .ref { color: var(--leaf); background: #E9F4CF; }
 .three .rule b .ic { font-size: 1.1em; margin-right: .5em; color: var(--leaf); }
 .rule .ref { margin-left: 0; font-size: max(12.5px, calc(var(--tf) * .82)); align-self: flex-start; margin-top: auto; }
 .go .tl::before { background: #34372B; }
@@ -534,7 +534,7 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
     <div class="logo-row r" style="--i:0"><img src="/hamkorlik/texnik/mark.png" alt="Voli logotipi"><span>voli</span></div>
     <p class="eyebrow r" style="--i:1">Zaryadlash tarmoqlari uchun texnik qism</p>
     <h1 class="display r" id="h-cover" style="--i:2">Ulanish xavfsiz. <span class="hl">Hisob aniq.</span></h1>
-    <p class="lead r" style="--i:3">Stansiyalar Voli’ga qanday ulanadi, pul qanday hisoblanadi va biror narsa noto‘g‘ri ketsa nima bo‘ladi.</p>
+    <p class="lead r" style="--i:3">Stansiyalar Voli’ga qanday ulanadi, hisob-kitob qanday yuritiladi va nosozlik yuz bersa nima ko‘zda tutilgan.</p>
   </div>
   <div class="jack" aria-hidden="true">
     <div class="jk jk-l"><span class="cable"></span><span class="relief"></span><span class="plug">Sizning<br>tarmog‘ingiz</span></div>
@@ -545,39 +545,51 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
 
 <section class="slide light" id="qisqa" data-title="Qisqa javob" aria-labelledby="h-qisqa">
   <div class="wrap">
-    <h2 class="title r" id="h-qisqa" style="--i:0; margin-top:0">To‘rtta asosiy savolga qisqa javob</h2>
+    <h2 class="title r" id="h-qisqa" style="--i:0; margin-top:0">Asosiy savollarga qisqa javob</h2>
     <ul class="qa">
-      <li class="r" style="--i:2"><p class="q">Bu biz uchun xavfsizmi?</p><p class="a"><b>Ha.</b> Stansiyalar, dasturingiz va mijozlaringiz o‘zingizda qoladi. Voli o‘z haydovchisi so‘raganda zaryadni boshlaydi va to‘xtatadi. Xotirjam bo‘lishingiz uchun Voli dastlabki 10&nbsp;000&nbsp;kVt·soatga avans to‘laydi.</p></li>
-      <li class="r" style="--i:3"><p class="q">Voli zaryadni qanday sotib oladi?</p><p class="a"><b>Ulgurji.</b> Boshlanishiga ma’lum hajmdagi kVt·soatni sotib olishga tayyormiz. Narxi oddiy haydovchilar to‘laydiganidan arzonroq bo‘ladi, uni birga kelishamiz.</p></li>
-      <li class="r" style="--i:4"><p class="q">Qanday ulanamiz?</p><p class="a"><b>To‘rt xil yo‘l bor.</b> Stansiyaning o‘zi, tayyor platforma yoki o‘z dasturingiz: sizda nima bo‘lsa, o‘sha orqali ulanamiz.</p></li>
-      <li class="r" style="--i:6"><p class="q">Pul xato yechilib ketmaydimi?</p><p class="a"><b>Hisob stansiyangiz hisoblagichi bo‘yicha chiqadi.</b> Stansiya boshlanganini tasdiqlamaguncha zaryad ochilmaydi va hech kimdan pul yechilmaydi.</p></li>
+      <li class="r" style="--i:2"><p class="q">Bu biz uchun xavfsizmi?</p><p class="a"><b>Ha.</b> Stansiyalar, dasturingiz va mijozlaringiz o‘zingizda qoladi. Voli zaryadni o‘z haydovchisining so‘roviga ko‘ra boshlaydi va to‘xtatadi. Xotirjam bo‘lishingiz uchun Voli dastlabki 10&nbsp;000&nbsp;kVt·soat uchun avans to‘laydi.</p></li>
+      <li class="r" style="--i:3"><p class="q">Voli zaryadni qanday sotib oladi?</p><p class="a"><b>Ulgurji.</b> Dastlabki bosqichda ma’lum hajmdagi kVt·soatni sotib olishga tayyormiz. Oddiy haydovchilar to‘laydiganidan arzonroq narxni siz bilan birga kelishamiz.</p></li>
+      <li class="r" style="--i:4"><p class="q">Ulanish qanday amalga oshadi?</p><p class="a"><b>To‘rt xil yo‘l bor.</b> Sizda nima ishlayotgan bo‘lsa, shundan boshlaymiz: stansiyalar, tayyor platforma yoki o‘z dasturingiz.</p></li>
+      <li class="r" style="--i:6"><p class="q">Pul xato yechilishining oldi qanday olinadi?</p><p class="a"><b>Hisob stansiyangiz hisoblagichi bo‘yicha yuritiladi.</b> Stansiya zaryad boshlanganini tasdiqlamaguncha, zaryad ochilmaydi va mablag‘ yechilmaydi.</p></li>
     </ul>
+  </div>
+</section>
+
+<section class="slide lime" id="birga" data-title="Birga" aria-labelledby="h-birga">
+  <div class="wrap">
+    <h2 class="title r" id="h-birga" style="--i:0; margin-top:0">Stansiyalaringizni birgalikda yanada jozibali qilamiz</h2>
+    <p class="lead r" style="--i:1; margin-top:.6em">Stansiyalar bandligini qancha yaxshi bilsak, reklama shuncha aniq ishlaydi.</p>
+    <div class="rules three">
+      <article class="rule t" style="--i:2"><b class="w"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg></i>Sizdan hisobot</b><p>Ishga tushgach, stansiyalar bandligi haqidagi hisobotni o‘zingizga qulay shaklda ulashishingizni so‘raymiz. Mijozlaringiz haqidagi ma’lumotlar kerak emas.</p><span class="ref">Siz tomondan</span></article>
+      <article class="rule t" style="--i:3"><b class="w"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></i>Joylar va soatlar</b><p>Hisobot orqali qaysi stansiyalarga kamroq kelishlarini va qaysi vaqtda zaryadlash qulayroq ekanini birga ko‘ramiz.</p><span class="ref">Birgalikda</span></article>
+      <article class="rule t" style="--i:4"><b class="w"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg></i>Voli reklamasi</b><p>Qarshi bo‘lmasangiz, Voli stansiyalaringizni ommaviy reklama qilishni boshlaydi va haydovchilarni bo‘shroq joylarga taklif qiladi.</p><span class="ref">Voli tomondan</span></article>
+    </div>
   </div>
 </section>
 
 <section class="slide" id="ulanish" data-title="Ulanish yo‘llari" aria-labelledby="h-ulanish">
   <div class="wrap">
-    <h2 class="title r" id="h-ulanish" style="--i:0; margin-top:0">Sizda nima bo‘lsa, <span class="hl">shunga ulanamiz.</span></h2>
+    <h2 class="title r" id="h-ulanish" style="--i:0; margin-top:0">Sizda bor tizimga <span class="hl">moslashib ulanamiz.</span></h2>
     <div class="lanes" aria-label="Stansiyalar, platforma, o‘z dasturingiz yoki rouming platformasi orqali Voli’ga ulanish">
       <svg class="wires f" style="--i:6" aria-hidden="true"></svg>
-      <div class="lane-n li" data-n style="--i:1"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="m2 22 3-3"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m18 3-4 4h6l-4 4"/></svg></i><div><p class="h3">Faqat stansiyalar</p><p class="small">o‘z serveringiz yo‘q</p></div></div>
+      <div class="lane-n li" data-n style="--i:1"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="m2 22 3-3"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m18 3-4 4h6l-4 4"/></svg></i><div><p class="h3">Faqat stansiyalar</p><p class="small">o‘z serverisiz</p></div></div>
       <div class="lane-p p" data-p style="--i:3">OCPP 1.6-J</div>
-      <div class="lane-n li" data-n style="--i:2"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg></i><div><p class="h3">Tayyor platforma</p><p class="small">OCPI’ni biladi</p></div></div>
+      <div class="lane-n li" data-n style="--i:2"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg></i><div><p class="h3">Tayyor platforma</p><p class="small">OCPI’ni qo‘llab-quvvatlaydi</p></div></div>
       <div class="lane-p p" data-p style="--i:4">OCPI 2.2.1</div>
-      <div class="lane-n li" data-n style="--i:3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg></i><div><p class="h3">O‘z dasturingiz</p><p class="small">standartlarsiz</p></div></div>
+      <div class="lane-n li" data-n style="--i:3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg></i><div><p class="h3">O‘z dasturingiz</p><p class="small">OCPI’siz</p></div></div>
       <div class="lane-p p" data-p style="--i:5">Voli API</div>
       <div class="lane-n li" data-n style="--i:4"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg></i><div><p class="h3">Rouming platformasi</p><p class="small">bir nechta tarmoq uchun umumiy</p></div></div>
       <div class="lane-p p" data-p style="--i:6">Roaming API</div>
       <div class="lane-core p" style="--i:5"><div class="core" data-core><img src="/hamkorlik/texnik/mark.png" alt="Voli"></div><p class="small" style="text-align:center">Haydovchi hammasini<br>bitta ilovada ko‘radi</p></div>
     </div>
-    <p class="note r" style="--i:8"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg></i>Ulanish tayyorlanayotganda ham stansiyalar xaritada turishi mumkin: bunda zaryad sizning ilovangizda boshlanadi.</p>
+    <p class="note r" style="--i:8"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg></i>Ulanish tayyorlanayotgan paytda ham stansiyalaringiz Voli xaritasida turishi mumkin: bu vaqtda zaryad sizning ilovangizda boshlanadi.</p>
   </div>
 </section>
 
 <section class="slide lime" id="rouming" data-title="Rouming platformasi" aria-labelledby="h-rouming">
   <div class="wrap">
     <h2 class="title r" id="h-rouming" style="--i:0; margin-top:0">Rouming platformasi nima?</h2>
-    <p class="lead hub-lead r" style="--i:1">Telefondagi rouming kabi: bitta SIM-karta turli tarmoqlarda ishlaydi. Bu yerda turli tarmoqlarning stansiyalari umumiy dasturda jamlangan, ularni qaysi ilovalarga ochishni har bir tarmoq o‘zi hal qiladi.</p>
+    <p class="lead hub-lead r" style="--i:1">Bu telefondagi roumingga o‘xshaydi: bitta SIM-karta turli tarmoqlarda ishlaydi. Bu yerda turli tarmoqlarning stansiyalari umumiy platformada jamlangan, ularni qaysi ilovalarga ochishni har bir tarmoq o‘zi hal qiladi.</p>
     <div class="hub r" style="--i:2" role="img" aria-label="Tarmoqlar rouming platformasiga, u esa Voli’ga ulanadi">
       <ul class="hub-nets" aria-hidden="true"><li class="me"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="m2 22 3-3"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m18 3-4 4h6l-4 4"/></svg></i>Tarmog‘ingiz</li><li><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="m2 22 3-3"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m18 3-4 4h6l-4 4"/></svg></i>Boshqa tarmoq</li><li><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="m2 22 3-3"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m18 3-4 4h6l-4 4"/></svg></i>Boshqa tarmoq</li></ul>
       <svg class="hub-w w1" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="me" d="M0 16.7 C55 16.7 45 50 100 50"/><path d="M0 50 H100"/><path d="M0 83.3 C55 83.3 45 50 100 50"/></svg>
@@ -586,56 +598,56 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
       <div class="hub-n" aria-hidden="true"><span class="hub-c v"><img src="/hamkorlik/texnik/mark.png" alt=""></span><b>Voli</b></div>
     </div>
     <ul class="hub-if">
-      <li class="r" style="--i:5"><p class="h3">Allaqachon ulangansiz</p><p>Unda Voli’ga ruxsat berasiz. Stansiyalarda hech narsa o‘zgarmaydi.</p></li>
-      <li class="r" style="--i:6"><p class="h3">Ulanmagansiz</p><p>Bu shart emas: qolgan uch yo‘ldan biri orqali ulanamiz.</p></li>
-      <li class="r" style="--i:7"><p class="h3">Aniq bilmaysiz</p><p>Stansiyalaringizga xizmat ko‘rsatadigan mutaxassisdan so‘rang yoki bizga yozing, birga aniqlaymiz.</p></li>
+      <li class="r" style="--i:5"><p class="h3">Allaqachon ulangansiz</p><p>Voli’ga ruxsat berishingiz kifoya. Stansiyalarda hech narsani o‘zgartirish shart emas.</p></li>
+      <li class="r" style="--i:6"><p class="h3">Hali ulanmagansiz</p><p>Bu shart emas: qolgan uch yo‘ldan birini taklif qilamiz.</p></li>
+      <li class="r" style="--i:7"><p class="h3">Aniq bilmaysiz</p><p>Bizga yozing: stansiyalaringizga xizmat ko‘rsatadigan mutaxassis bilan birga aniqlaymiz.</p></li>
     </ul>
   </div>
 </section>
 
-<section class="slide light" id="kim" data-title="Kim nima qiladi" aria-labelledby="h-kim">
+<section class="slide light" id="kim" data-title="Vazifalar" aria-labelledby="h-kim">
   <div class="wrap">
-    <h2 class="title r" id="h-kim" style="--i:0; margin-top:0">Har bir yo‘lda kim nima qiladi</h2>
+    <h2 class="title r" id="h-kim" style="--i:0; margin-top:0">Siz nima qilasiz va biz nimani zimmamizga olamiz</h2>
     <div class="ways">
       <article class="way r" style="--i:1"><header><b>OCPP 1.6-J</b><span>stansiya to‘g‘ridan-to‘g‘ri</span></header><dl>
         <div><dt>Qachon mos</dt><dd>Stansiyalarning o‘z serveri yo‘q yoki uni almashtirmoqchisiz</dd></div>
-        <div><dt>Sizdan</dt><dd>Stansiya sozlamasiga manzil va shu stansiyaning kalitini yozish</dd></div>
-        <div><dt>Voli’dan</dt><dd>Holat, boshlash, to‘xtatish, hisoblagich. Barcha xabarlar kabinetingizdagi jurnalda</dd></div></dl></article>
+        <div><dt>Siz tomondan</dt><dd>Stansiya sozlamalarida manzil va shu stansiyaning kalitini ko‘rsatish</dd></div>
+        <div><dt>Voli tomondan</dt><dd>Holat, boshlash, to‘xtatish va hisoblagichni yuritamiz. Barcha xabarlar kabinetingizda ko‘rinadi</dd></div></dl></article>
       <article class="way r" style="--i:2"><header><b>OCPI 2.2.1</b><span>platforma bilan platforma</span></header><dl>
-        <div><dt>Qachon mos</dt><dd>Platformangiz OCPI orqali gaplasha oladi</dd></div>
-        <div><dt>Sizdan</dt><dd>Ulanish tokenini berish</dd></div>
-        <div><dt>Voli’dan</dt><dd>Stansiya, tarif va holatlarni o‘zi oladi. Hisob sizning yakuniy yozuvingiz (CDR) bo‘yicha yopiladi</dd></div></dl></article>
+        <div><dt>Qachon mos</dt><dd>Platformangiz OCPI’ni qo‘llab-quvvatlaydi</dd></div>
+        <div><dt>Siz tomondan</dt><dd>Ulanish tokenini taqdim etish</dd></div>
+        <div><dt>Voli tomondan</dt><dd>Stansiya, tarif va holatlarni avtomatik olamiz. Hisobni yakuniy yozuvingiz (CDR) bo‘yicha yopamiz</dd></div></dl></article>
       <article class="way r" style="--i:3"><header><b>Voli API</b><span>o‘z dasturingiz</span></header><dl>
-        <div><dt>Qachon mos</dt><dd>Dasturingiz bor, lekin OCPI yo‘q</dd></div>
-        <div><dt>Sizdan</dt><dd>Dasturchingiz uch xil so‘rov yuboradi va buyruqni qabul qiladi</dd></div>
-        <div><dt>Voli’dan</dt><dd>Kalit, texnik hujjat va sinov paytida yordam</dd></div></dl></article>
+        <div><dt>Qachon mos</dt><dd>Dasturingiz bor, lekin u OCPI’ni qo‘llab-quvvatlamaydi</dd></div>
+        <div><dt>Siz tomondan</dt><dd>Dasturchingiz uch xil so‘rovni va buyruqlarni qabul qilishni sozlaydi</dd></div>
+        <div><dt>Voli tomondan</dt><dd>Kalit, texnik hujjat va sinov paytida yordam beramiz</dd></div></dl></article>
       <article class="way r" style="--i:4"><header><b>Rouming</b><span>tarmoqlar uchun umumiy</span></header><dl>
         <div><dt>Qachon mos</dt><dd>Stansiyalaringiz rouming platformasiga ulangan</dd></div>
-        <div><dt>Sizdan</dt><dd>Platformada Voli’ga ruxsat berish. Stansiyada hech narsa o‘zgarmaydi</dd></div>
-        <div><dt>Voli’dan</dt><dd>Stansiya, narx va hisobni undan oladi. Sinov muhitida to‘liq zaryad o‘tkazilgan</dd></div></dl></article>
+        <div><dt>Siz tomondan</dt><dd>Platformada Voli’ga ruxsat berish. Stansiyada hech narsani o‘zgartirish shart emas</dd></div>
+        <div><dt>Voli tomondan</dt><dd>Stansiya, narx va hisobni undan olamiz. Sinov muhitida to‘liq zaryad o‘tkazilgan</dd></div></dl></article>
     </div>
   </div>
 </section>
 
 <section class="slide perm-slide" id="ruxsat" data-title="Ruxsatlar" aria-labelledby="h-ruxsat">
   <div class="wrap">
-    <h2 class="title r" id="h-ruxsat" style="--i:0; margin-top:0">Voli nima qila oladi <span class="hl">va nima qila olmaydi</span></h2>
+    <h2 class="title r" id="h-ruxsat" style="--i:0; margin-top:0">Voli’ga nima ochiq <span class="hl">va nima yopiq</span></h2>
     <p class="lead perm-lead r" style="--i:1"><b>Administrator huquqlari o‘zingizda qoladi.</b> Voli — agregator: biz xizmat ko‘rsatamiz, tizimni siz boshqarasiz. <span>O‘z dasturingiz yoki rouming orqali ulansangiz:</span></p>
     <div class="perm">
-      <div class="perm-c can li" style="--i:2"><p class="h3 hl">Ruxsat berilgan</p><ul>
+      <div class="perm-c can li" style="--i:2"><p class="h3 hl">Ochiq</p><ul>
         <li>Stansiya, narx va bo‘sh joyni ilovada ko‘rsatish<span class="sw" style="--n:0"><i></i></span></li>
         <li>Haydovchi so‘raganda zaryadni boshlash va to‘xtatish<span class="sw" style="--n:1"><i></i></span></li>
-        <li>Shu zaryadning kVt·soatini olish<span class="sw" style="--n:2"><i></i></span></li>
+        <li>Shu zaryad bo‘yicha kVt·soatni olish<span class="sw" style="--n:2"><i></i></span></li>
         <li>Zaryadlar ro‘yxatini siz bilan solishtirish<span class="sw" style="--n:3"><i></i></span></li>
       </ul></div>
       <div class="perm-c ri" style="--i:3"><p class="h3">Yopiq</p><ul>
         <li>Tizimingizdagi narx va sozlamalarni o‘zgartirish<span class="sw"><i><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="16" r="1"/><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg></i></i></span></li>
         <li>O‘z mijozlaringiz va ularning to‘lovlarini ko‘rish<span class="sw"><i><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="16" r="1"/><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg></i></i></span></li>
         <li>Serveringizga kirish yoki unga dastur o‘rnatish<span class="sw"><i><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="16" r="1"/><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg></i></i></span></li>
-        <li>Raqamlaringizni boshqa tarmoqqa ko‘rsatish<span class="sw"><i><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="16" r="1"/><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg></i></i></span></li>
+        <li>Ko‘rsatkichlaringizni boshqa tarmoqlarga berish<span class="sw"><i><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="16" r="1"/><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg></i></i></span></li>
       </ul></div>
     </div>
-    <p class="note r" style="--i:6"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></i>Kalit almashtirilsa, eskisi shu zahoti ishlamay qoladi.</p>
+    <p class="note r" style="--i:6"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg></i>Kalit almashtirilsa, avvalgisi shu zahoti ishlamay qoladi.</p>
   </div>
 </section>
 
@@ -644,15 +656,15 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
     <div>
       <h2 class="title r" id="h-zaryad" style="--i:0; margin-top:0">Bitta zaryad, qadam-baqadam</h2>
       <ol class="pts">
-        <li class="r" style="--i:2"><span>Avval Voli tekshiradi: ulagich bo‘sh, pul yetarli, haydovchida boshqa zaryad yo‘q.</span></li>
-        <li class="r" style="--i:4"><span>Stansiya boshlanganini aytmaguncha hisob ochilmaydi.</span></li>
-        <li class="r" style="--i:6"><span>Yakuniy summa stansiyaning oxirgi raqamidan chiqadi.</span></li>
+        <li class="r" style="--i:2"><span>Avval Voli tekshiradi: ulagich bo‘sh, mablag‘ yetarli, haydovchida boshqa faol zaryad yo‘q.</span></li>
+        <li class="r" style="--i:4"><span>Hisob faqat stansiya boshlanganini tasdiqlagandan keyin ochiladi.</span></li>
+        <li class="r" style="--i:6"><span>Yakuniy summa stansiyaning oxirgi ko‘rsatkichi bo‘yicha hisoblanadi.</span></li>
       </ol>
     </div>
     <div class="seq" role="img" aria-label="Haydovchi, Voli va stansiya o‘rtasidagi xabarlar ketma-ketligi">
       <div class="seq-h"><span><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg></i>Haydovchi</span><span><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z"/></svg></i>Voli</span><span><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="m2 22 3-3"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m18 3-4 4h6l-4 4"/></svg></i>Stansiyangiz</span></div>
       <div class="zone">
-        <p class="ztag">Pul harakati yo‘q</p>
+        <p class="ztag">Mablag‘ yechilmaydi</p>
         <div class="m ab fw" style="--n:0"><span>Boshlash</span></div>
         <div class="m chk" style="--n:1">Tekshiruv o‘tdi</div>
         <div class="m bc fw" style="--n:2"><span>Boshlay olasizmi?</span></div>
@@ -663,7 +675,7 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
         <div class="m bc bk" style="--n:4.6"><span>Hisoblagich: 1 010,0</span></div>
         <div class="m ab fw" style="--n:5.8"><span>To‘xtatish</span></div>
         <div class="m bc fw" style="--n:6.6"><span>To‘xtating</span></div>
-        <div class="m bc bk" style="--n:7.4"><span>Tugadi: 1 020,0</span></div>
+        <div class="m bc bk" style="--n:7.4"><span>Yakunlandi: 1 020,0</span></div>
         <div class="m ab bk" style="--n:8.6"><span>Hisob: 20,0 kVt·soat</span></div>
       </div>
     </div>
@@ -672,26 +684,26 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
 
 <section class="slide lime" id="formula" data-title="Formula" aria-labelledby="h-formula">
   <div class="wrap">
-    <h2 class="title r" id="h-formula" style="--i:0; margin-top:0">Hisob bitta oddiy formula bo‘yicha</h2>
+    <h2 class="title r" id="h-formula" style="--i:0; margin-top:0">Hisob-kitob bitta tushunarli formula bo‘yicha</h2>
     <div class="formula">
-      <div class="fx p" style="--i:1"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></i><b class="nowrap">20,0 kVt·soat</b><p class="mono nowrap">1 020,0 − 1 000,0</p><p class="small">Stansiyangiz hisoblagichi: oxirgi raqam minus boshlang‘ich raqam.</p></div>
+      <div class="fx p" style="--i:1"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></i><b class="nowrap">20,0 kVt·soat</b><p class="mono nowrap">1 020,0 − 1 000,0</p><p class="small">Stansiyangiz hisoblagichi: yakuniy ko‘rsatkichdan boshlang‘ichi ayiriladi.</p></div>
       <p class="op p" style="--i:3">×</p>
-      <div class="fx p" style="--i:4"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="16" r="1"/><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg></i><b>Qotirilgan narx</b><p class="small">Zaryad boshlangan paytdagi narx. Tarif o‘rtada o‘zgarsa ham, shu zaryadga ta’sir qilmaydi.</p></div>
+      <div class="fx p" style="--i:4"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="16" r="1"/><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg></i><b>Qotirilgan narx</b><p class="small">Zaryad boshlangan paytdagi narx. Zaryad vaqtida tarif o‘zgarsa ham, unga ta’sir qilmaydi.</p></div>
       <p class="op p" style="--i:6">=</p>
-      <div class="fx res p" style="--i:7"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 16H8"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></svg></i><b>Hisob</b><p class="small">Haydovchi chekida va kabinetingizda bir xil kVt·soat turadi.</p></div>
+      <div class="fx res p" style="--i:7"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M13 16H8"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></svg></i><b>Hisob</b><p class="small">Haydovchi chekida va kabinetingizda bir xil kVt·soat ko‘rsatiladi.</p></div>
     </div>
-    <p class="note r" style="--i:9"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="m9 15 2 2 4-4"/></svg></i>OCPI, Voli API yoki rouming orqali ulansangiz, yakuniy kVt·soat va summa sizning tizimingiz yozuvidan olinadi.</p>
+    <p class="note r" style="--i:9"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="m9 15 2 2 4-4"/></svg></i>OCPI, Voli API yoki rouming orqali ulansangiz, yakuniy kVt·soat va summa tizimingiz ma’lumotlaridan olinadi.</p>
   </div>
 </section>
 
 <section class="slide ifs-slide" id="agar" data-title="Xato bo‘lsa" aria-labelledby="h-agar">
   <div class="wrap">
-    <h2 class="title r" id="h-agar" style="--i:0; margin-top:0">Biror narsa noto‘g‘ri ketsa-chi?</h2>
+    <h2 class="title r" id="h-agar" style="--i:0; margin-top:0">Nosozlik yuz bersa, nima ko‘zda tutilgan</h2>
     <div class="ifs">
-      <article class="if r" style="--i:1"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="m2 22 3-3"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m18 3-4 4h6l-4 4"/></svg></i>Stansiya javob bermadi</h3><p class="t2">Zaryad ochilmaydi, haydovchi buni ilovada darhol ko‘radi.</p><span class="stamp" style="--n:0">Hech narsa yechilmaydi</span></article>
-      <article class="if r" style="--i:2"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg></i>Internet uzilib qoldi</h3><p class="t2">Haydovchi zaryadni to‘g‘ridan-to‘g‘ri mashinasidan to‘xtata oladi. Stansiya hisoblagichi ishlayveradi, aloqa tiklangach zaryad uning yakuniy raqami bilan yopiladi.</p><span class="stamp" style="--n:1">Hisoblagich bo‘yicha</span></article>
-      <article class="if r" style="--i:3"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></i>Haydovchining puli tugadi</h3><p class="t2">Voli stansiyaga to‘xtatish buyrug‘ini yuboradi, haydovchiga xabar boradi.</p><span class="stamp" style="--n:2">O‘zi to‘xtaydi</span></article>
-      <article class="if r" style="--i:4"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg></i>To‘lov tizimi takror yubordi</h3><p class="t2">Har bir to‘lovning o‘z raqami bor. Hamyonga u faqat bir marta tushadi.</p><span class="stamp" style="--n:3">Ikkilanmaydi</span></article>
+      <article class="if r" style="--i:1"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="m2 22 3-3"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m18 3-4 4h6l-4 4"/></svg></i>Stansiya javob bermadi</h3><p class="t2">Zaryad boshlanmaydi, haydovchi buni ilovada darhol ko‘radi.</p><span class="stamp" style="--n:0">Mablag‘ yechilmaydi</span></article>
+      <article class="if r" style="--i:2"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg></i>Internet uzilib qoldi</h3><p class="t2">Haydovchi zaryadni to‘g‘ridan-to‘g‘ri mashinasidan to‘xtata oladi. Stansiya hisoblagichi ishlayveradi, aloqa tiklangach zaryad uning yakuniy ko‘rsatkichi bo‘yicha yopiladi.</p><span class="stamp" style="--n:1">Hisoblagich bo‘yicha</span></article>
+      <article class="if r" style="--i:3"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></i>Haydovchining mablag‘i tugadi</h3><p class="t2">Voli stansiyaga to‘xtatish buyrug‘ini yuboradi, haydovchi esa xabar oladi.</p><span class="stamp" style="--n:2">Avtomatik to‘xtaydi</span></article>
+      <article class="if r" style="--i:4"><h3 class="h3"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg></i>To‘lov takroran keldi</h3><p class="t2">Har bir to‘lovning o‘z raqami bor, shuning uchun u hamyonga faqat bir marta tushadi.</p><span class="stamp" style="--n:3">Bir marta hisoblanadi</span></article>
     </div>
   </div>
 </section>
@@ -699,7 +711,7 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
 <section class="slide light tests-slide" id="sinov" data-title="Sinovlar" aria-labelledby="h-sinov">
   <div class="wrap tests-grid">
     <div>
-      <h2 class="title r" id="h-sinov" style="--i:0; margin-top:0">Xatosiz dastur bo‘lmaydi. <span class="hl">Shuning uchun hisobni doim tekshirib turamiz.</span></h2>
+      <h2 class="title r" id="h-sinov" style="--i:0; margin-top:0">Hisob aniqligini <span class="hl">doimiy tekshirib boramiz.</span></h2>
       <div class="ticks" style="margin-top:calc(var(--gap)*2)">
         <div class="tick r" style="--i:2"><span class="dot"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i></span><p class="txt">To‘rtta ulanish yo‘lida boshlash, hisoblagich, to‘xtatish va hisob</p></div>
         <div class="tick r" style="--i:3"><span class="dot"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i></span><p class="txt">Takror kelgan va bekor qilingan to‘lovlar</p></div>
@@ -716,15 +728,15 @@ html[lang="ru"] .cover .display { font-size: calc(var(--u) * 5.7); max-width: no
 
 <section class="slide layers-slide" id="himoya" data-title="Himoya" aria-labelledby="h-himoya">
   <div class="wrap">
-    <h2 class="title r" id="h-himoya" style="--i:0; margin-top:0">Stansiyangiz atrofida <span class="hl">besh qatlam himoya</span></h2>
+    <h2 class="title r" id="h-himoya" style="--i:0; margin-top:0">Stansiyangiz uchun <span class="hl">besh bosqichli himoya</span></h2>
     <div class="layers">
       <div class="rings" aria-hidden="true"><span style="--k:5;--n:4"></span><span style="--k:4;--n:3"></span><span style="--k:3;--n:2"></span><span style="--k:2;--n:1"></span><span style="--k:1;--n:0"></span><em><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="m2 22 3-3"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m18 3-4 4h6l-4 4"/></svg></i></em></div>
       <div>
         <div class="layer" style="--n:4"><h3 class="h3">Zaxira va nazorat</h3><p>Har kecha zaxira nusxa olinadi va ochib tekshiriladi. Stansiyadagi nosozlik haqida ogohlantirish shu zahoti keladi.</p></div>
-        <div class="layer" style="--n:3"><h3 class="h3">Yopiq kabinet</h3><p>Ikki bosqichli kirish majburiy. Har bir tarmoq faqat o‘z stansiyalari, zaryadlari va pulini ko‘radi.</p></div>
-        <div class="layer" style="--n:2"><h3 class="h3">Imzolangan buyruqlar</h3><p>Dasturingizga boradigan har bir buyruqda HMAC-SHA256 imzosi bor. Soxtasini dasturingiz ajrata oladi.</p></div>
+        <div class="layer" style="--n:3"><h3 class="h3">Yopiq kabinet</h3><p>Ikki bosqichli kirish majburiy. Har bir tarmoq faqat o‘z stansiyalari, zaryadlari va to‘lovlarini ko‘radi.</p></div>
+        <div class="layer" style="--n:2"><h3 class="h3">Imzolangan buyruqlar</h3><p>Dasturingizga yuboriladigan har bir buyruq HMAC-SHA256 bilan imzolanadi. Soxtasini dasturingiz ajrata oladi.</p></div>
         <div class="layer" style="--n:1"><h3 class="h3">Alohida kalitlar</h3><p>Stansiya kaliti faqat shu stansiyani ochadi. API kaliti bizda xesh holida saqlanadi.</p></div>
-        <div class="layer" style="--n:0"><h3 class="h3">Shifrlangan aloqa</h3><p>Stansiya va dasturingiz Voli bilan TLS orqali gaplashadi: wss va https.</p></div>
+        <div class="layer" style="--n:0"><h3 class="h3">Shifrlangan aloqa</h3><p>Stansiya va dasturingiz Voli bilan TLS orqali ma’lumot almashadi: wss va https.</p></div>
       </div>
     </div>
   </div>
@@ -756,7 +768,7 @@ X-Voli-Signature: t=1797508920,
 <s># Imzo mos kelmasa, buyruqni rad eting:</s>
 v1 = HMAC-SHA256(<u>"t.body"</u>, secret)</pre></div>
     </div>
-    <p class="note r" style="--i:5"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg></i>OCPI yoki rouming orqali ulansangiz, bu kodning keragi yo‘q.</p>
+    <p class="note r" style="--i:5"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg></i>OCPI yoki rouming orqali ulansangiz, bu kod talab qilinmaydi.</p>
   </div>
 </section>
 
@@ -768,7 +780,7 @@ v1 = HMAC-SHA256(<u>"t.body"</u>, secret)</pre></div>
         <div class="tick r" style="--i:2"><span class="dot"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i></span><p class="txt">Hajm, sarf va qoldiq real vaqtda</p></div>
         <div class="tick r" style="--i:3"><span class="dot"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i></span><p class="txt">Har bir zaryad: stansiya, vaqt, kVt·soat</p></div>
         <div class="tick r" style="--i:4"><span class="dot"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i></span><p class="txt">OCPP stansiyalari bilan xabarlar jurnali</p></div>
-        <div class="tick r" style="--i:5"><span class="dot"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i></span><p class="txt">Pul kelganini o‘zingiz tasdiqlaysiz yoki e’tiroz bildirasiz</p></div>
+        <div class="tick r" style="--i:5"><span class="dot"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i></span><p class="txt">To‘lov kelganini o‘zingiz tasdiqlaysiz yoki e’tiroz bildirasiz</p></div>
       </div>
     </div>
     <div class="cab">
@@ -781,15 +793,14 @@ v1 = HMAC-SHA256(<u>"t.body"</u>, secret)</pre></div>
   </div>
 </section>
 
-<section class="slide light" id="adolat" data-title="Adolat" aria-labelledby="h-adolat">
+<section class="slide light" id="adolat" data-title="Hisob-kitob" aria-labelledby="h-adolat">
   <div class="wrap">
-    <h2 class="title r" id="h-adolat" style="--i:0; margin-top:0">Adolatli hisob qoidalari shartnomaga yozilgan</h2>
-    <div class="rules">
-      <article class="rule t" style="--i:1"><b>3%</b><p>Raqamlar 3% dan ko‘p farq qilsa, ikki tomonning jurnallari solishtiriladi. Bahssiz qismi hisobga olinadi.</p><span class="ref">7.5-band</span></article>
-      <article class="rule t" style="--i:2"><b class="mid">30 + 5 kun</b><p>Hisob davri bir oy. U tugagach, 5 ish kunida barcha zaryadlar yozilgan solishtirish dalolatnomasi tayyor bo‘ladi.</p><span class="ref">1.7, 7.3-bandlar</span></article>
-      <article class="rule t" style="--i:3"><b>2 soat</b><p>Integratsiyadagi kritik nosozlikka ish vaqtida shu muddat ichida javob beramiz.</p><span class="ref">3-ilova</span></article>
-      <article class="rule t" style="--i:4"><b class="w">Qarz sizga o‘tmaydi</b><p>Haydovchi zaryad uchun to‘lamasa ham, bu sarfni Voli to‘laydi.</p><span class="ref">2.5-band</span></article>
-      <article class="rule t" style="--i:5"><b class="w">Xato hisobga kirmaydi</b><p>Stansiya aybi bilan zaryad bo‘lmasa yoki noto‘g‘ri hisoblansa, bu kVt·soat hajmdan yechilmaydi.</p><span class="ref">8.3-band</span></article>
+    <h2 class="title r" id="h-adolat" style="--i:0; margin-top:0">Hisob-kitob tartibi shartnomada belgilangan</h2>
+    <div class="rules four">
+      <article class="rule t" style="--i:1"><b>3%</b><p>Ma’lumotlarimiz 3% dan ortiq farq qilsa, ikki tomonning jurnallarini birgalikda solishtiramiz. Tekshiruv tugaguncha hisobga bahssiz qismi olinadi.</p><span class="ref">7.5-band</span></article>
+      <article class="rule t" style="--i:2"><b>30 + 5 kun</b><p>Hisob davri bir oy. U tugagach, 5 ish kuni ichida sizga barcha zaryadlar ko‘rsatilgan solishtirish dalolatnomasini yuboramiz.</p><span class="ref">1.7, 7.3-bandlar</span></article>
+      <article class="rule t" style="--i:3"><b>2 soat</b><p>Integratsiyada jiddiy nosozlik yuz bersa, ish vaqtida ko‘pi bilan 2 soat ichida sizga javob beramiz.</p><span class="ref">3-ilova</span></article>
+      <article class="rule t" style="--i:4"><b class="w">To‘lov xavfi Voli zimmasida</b><p>Haydovchi zaryad uchun to‘lamagan taqdirda ham, bu sarfni sizga Voli to‘laydi.</p><span class="ref">2.5-band</span></article>
     </div>
   </div>
 </section>
@@ -799,32 +810,20 @@ v1 = HMAC-SHA256(<u>"t.body"</u>, secret)</pre></div>
     <h2 class="title r" id="h-qadam" style="--i:0; margin-top:0">Ulanish besh qadamda</h2>
     <ol class="tl">
       <li style="--i:0"><span class="tl-dot">1</span><div><p class="h3">Yo‘l</p><p class="small">Tizimingizga mos yo‘lni tanlaysiz</p></div></li>
-      <li style="--i:1"><span class="tl-dot">2</span><div><p class="h3">Kalit</p><p class="small">Voli kalit va texnik hujjatni beradi</p></div></li>
-      <li style="--i:2"><span class="tl-dot">3</span><div><p class="h3">Ulash</p><p class="small">Stansiyalar, narxlar va holatlar tekshiriladi</p></div></li>
+      <li style="--i:1"><span class="tl-dot">2</span><div><p class="h3">Kalit</p><p class="small">Voli kalit va texnik hujjatni taqdim etadi</p></div></li>
+      <li style="--i:2"><span class="tl-dot">3</span><div><p class="h3">Ulash</p><p class="small">Stansiyalar, narxlar va holatlarni birga tekshiramiz</p></div></li>
       <li style="--i:3"><span class="tl-dot">4</span><div><p class="h3">Sinov zaryadi</p><p class="small">Boshlash, to‘xtatish va kVt·soat ikki tomonda solishtiriladi</p></div></li>
       <li style="--i:4"><span class="tl-dot">5</span><div><p class="h3">Ishga tushish</p><p class="small">Tayyorlikni ikkala tomon tasdiqlaydi</p></div></li>
     </ol>
-    <div class="strip r" style="--i:8"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></i><p>Sinov zaryadida raqamlar ikki tomonda bir xil chiqmaguncha, ishga tushirmaymiz.</p></div>
-  </div>
-</section>
-
-<section class="slide light" id="birga" data-title="Birga" aria-labelledby="h-birga">
-  <div class="wrap">
-    <h2 class="title r" id="h-birga" style="--i:0; margin-top:0">Ishga tushgach, stansiyalarni birga reklama qilamiz</h2>
-    <div class="rules three">
-      <article class="rule t" style="--i:1"><b class="w"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></i>Qaysi stansiyalar</b><p>Qaysi stansiyalaringizga hozir haydovchi kamroq kelishini aytasiz.</p><span class="ref">Sizdan</span></article>
-      <article class="rule t" style="--i:2"><b class="w"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></i>Qaysi soatlar</b><p>Ularda kunning qaysi vaqtida bo‘sh joy ko‘proq bo‘lishini aytasiz.</p><span class="ref">Sizdan</span></article>
-      <article class="rule t" style="--i:3"><b class="w"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg></i>Voli reklamasi</b><p>Qarshi bo‘lmasangiz, Voli stansiyalaringizni ommaviy reklama qilishni boshlaydi. Haydovchi kam joy va soatlarga alohida e’tibor beramiz.</p><span class="ref">Voli’dan</span></article>
-    </div>
-    <div class="strip r" style="--i:6"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg></i><p>Maqsad bitta: stansiyalaringiz haydovchilar uchun yanada jozibali bo‘lsin.</p></div>
+    <div class="strip r" style="--i:8"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></i><p>Sinov zaryadidagi raqamlar ikki tomonda bir xil chiqqandan keyingina ishga tushiramiz.</p></div>
   </div>
 </section>
 
 <section class="slide lime close" id="aloqa" data-title="Aloqa" aria-labelledby="h-aloqa">
   <div class="wrap close-grid">
     <div class="stack">
-      <h2 class="display r" id="h-aloqa" style="--i:0">Texnik savol bo‘lsa, bemalol yozing.</h2>
-      <p class="lead r" style="--i:1">Dasturchingiz ham to‘g‘ridan-to‘g‘ri yozishi mumkin. Javobni texnik jamoamiz beradi.</p>
+      <h2 class="display r" id="h-aloqa" style="--i:0">Savollaringizga mamnuniyat bilan javob beramiz.</h2>
+      <p class="lead r" style="--i:1">Dasturchingiz ham bizga to‘g‘ridan-to‘g‘ri murojaat qilishi mumkin: javobni texnik jamoamiz beradi.</p>
       <div class="contacts r" style="--i:2">
         <a href="mailto:partners@voli.uz"><p class="h3">partners@voli.uz</p><p class="small">pochta</p></a>
         <a href="tel:+998915469943"><p class="h3">+998 91 546 99 43</p><p class="small">telefon</p></a>
@@ -834,7 +833,7 @@ v1 = HMAC-SHA256(<u>"t.body"</u>, secret)</pre></div>
     </div>
     <div class="qr-card">
       <img src="/hamkorlik/texnik/qr.png" width="600" height="600" alt="QR-kod: Voli ilovasini yuklab olish">
-      <b>Voli’ni o‘zingiz ko‘ring</b>
+      <b>Voli bilan tanishing</b>
       <span class="small" style="color:var(--soft-p)">voli.uz/app</span>
     </div>
   </div>
