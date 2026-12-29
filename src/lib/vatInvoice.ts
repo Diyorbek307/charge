@@ -19,8 +19,8 @@ export function vatOf(total: number, rate = VAT_RATE) {
 
 /**
  * The month's invoice for a company, on an A4 page: seller and buyer, the
- * charging as one line with its kWh, the price without VAT, the VAT and the
- * total. In Uzbekistan the invoice that counts for tax is the electronic one
+ * charging as one line with its kWh, the price without VAT, the VAT (or that
+ * there is none) and the total. In Uzbekistan the invoice that counts for tax is the electronic one
  * (ESF, through Didox or soliq.uz); this page is for checking it and for the
  * company's books, and says so.
  */
@@ -64,12 +64,12 @@ function drawInvoice(m: CompanyMonth) {
     { h: 'Наименование', w: 320, v: 'Услуга зарядки электромобилей сотрудников' },
     { h: 'Ед.', w: 80, v: 'кВт·ч' },
     { h: 'Кол-во', w: 110, v: m.energy.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) },
-    { h: 'Без НДС', w: 175, v: sum(net) },
+    { h: rate ? 'Без НДС' : 'Сумма', w: 175, v: sum(net) },
     { h: rate ? `НДС ${rate}%` : 'НДС', w: 150, v: rate ? sum(vat) : 'Без НДС' },
   ];
   const tableW = W - M * 2;
   const lastW = tableW - cols.reduce((n, c) => n + c.w, 0);
-  const all = [...cols, { h: 'С НДС', w: lastW, v: sum(m.total) }];
+  const all = [...cols, { h: rate ? 'С НДС' : 'Всего', w: lastW, v: sum(m.total) }];
   ctx.strokeStyle = '#d9d9d9';
   ctx.lineWidth = 2;
   let x = M;
@@ -88,7 +88,7 @@ function drawInvoice(m: CompanyMonth) {
   y += 56 + 96 + 40;
 
   const totals: [string, string][] = [
-    ['Итого без НДС', sum(net)],
+    [rate ? 'Итого без НДС' : 'Итого', sum(net)],
     [rate ? `НДС ${rate}%` : 'НДС', rate ? sum(vat) : 'Без НДС'],
     ['Всего к оплате', sum(m.total)],
   ];

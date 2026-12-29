@@ -33,11 +33,12 @@ export const REQ = [
 ];
 
 /**
- * VAT the company charges, %. 12 is the rate in Uzbekistan for a VAT payer;
- * a company on the turnover tax charges none — then set 0 and the invoices
- * say "Без НДС". To be confirmed by the accountant.
+ * VAT the company charges, %. VOLI ENERGY is not a VAT payer (the owner,
+ * 29.12.2026), so the invoices say "Без НДС". Should it become one, set the
+ * rate (12 in Uzbekistan) here and PAYME_VAT_PERCENT on the server: the same
+ * figure goes into the tax receipt of every top-up.
  */
-export const VAT_RATE = 12;
+export const VAT_RATE: number = 0;
 
 /**
  * Where the personal data lives. The law (art. 27¹ of the Law on personal data)
